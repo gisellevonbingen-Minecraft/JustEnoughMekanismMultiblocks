@@ -11,10 +11,10 @@ public class ResistiveHeaterCategory
 	public static final double INVERSE_CONDUCTION_COEFFICIENT = 5.0D;
 	public static final double INVERSE_INSULATION_COEFFICIENT = 100.0D;
 
-	public static double getStableTemp(double ambientTemp, double heat, double inverseConduction)
+	public static double getStableTemp(double ambientTemp, double heatToTransfer, double sinkInverseConduction)
 	{
-		double tempTarget = heat / HEAT_CAPACITY;
-		double totalInvConduction = inverseConduction + INVERSE_CONDUCTION_COEFFICIENT;
+		double tempTarget = heatToTransfer / HEAT_CAPACITY;
+		double totalInvConduction = sinkInverseConduction + INVERSE_CONDUCTION_COEFFICIENT;
 		return (tempTarget * totalInvConduction) + ambientTemp;
 	}
 
@@ -25,11 +25,11 @@ public class ResistiveHeaterCategory
 		return Direction.values().length * tempToTransfer * HEAT_CAPACITY;
 	}
 
-	public static FloatingLong getHeatTransferableEnergy(double ambientTemp, double heat, double inverseConduction)
+	public static FloatingLong getHeatTransferableEnergy(double ambientTemp, double heatToTransfer, double sinkInverseConduction)
 	{
-		double stableTemp = ResistiveHeaterCategory.getStableTemp(ambientTemp, heat, inverseConduction);
+		double stableTemp = ResistiveHeaterCategory.getStableTemp(ambientTemp, heatToTransfer, sinkInverseConduction);
 		double envLossHeat = ResistiveHeaterCategory.getEnvironmentLossHeat(ambientTemp, stableTemp);
-		return FloatingLong.create(ResistiveHeaterCategory.getEnergyForHeat(heat + envLossHeat));
+		return FloatingLong.create(ResistiveHeaterCategory.getEnergyForHeat(heatToTransfer + envLossHeat));
 	}
 
 	public static double getEnergyForHeat(double heat)
