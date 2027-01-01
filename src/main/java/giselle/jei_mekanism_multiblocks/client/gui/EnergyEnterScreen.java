@@ -1,15 +1,15 @@
 package giselle.jei_mekanism_multiblocks.client.gui;
 
 import java.math.BigDecimal;
-import java.util.function.DoubleConsumer;
+import java.util.function.LongConsumer;
 
-import com.mojang.blaze3d.platform.InputConstants;
-
+import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
 import giselle.jei_mekanism_multiblocks.common.util.VolumeUnit;
-import mekanism.common.util.UnitDisplayUtils;
-import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
-import net.minecraft.client.gui.GuiGraphics;
+import mekanism.common.MekanismLang;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class EnergyEnterScreen extends WidgetScreen
@@ -18,7 +18,7 @@ public class EnergyEnterScreen extends WidgetScreen
 	private static final Component COMPONENT_EXAMPLE = Component.translatable("text.jei_mekanism_multiblocks.example");
 	private static final Component COMPONENT_EXAMPLES = Component.literal("1000, 100_000, 10.5K, 400MFE, 1.5GJ");
 
-	private final DoubleConsumer doneHandler;
+	private final LongConsumer doneHandler;
 
 	private int boxWidth;
 	private int boxHeight;
@@ -27,21 +27,18 @@ public class EnergyEnterScreen extends WidgetScreen
 	private EditBox editBox;
 	private String lastText;
 
-	private EnergyUnit displayUnit;
-	private double jules;
+	private long energy;
 
-	private boolean julesChanged;
-	private double lastJules;
-	private EnergyUnit lastUnit;
+	private boolean energyChanged;
+	private long lastEnergy;
 	private Component displayText;
 
-	public EnergyEnterScreen(Component title, DoubleConsumer doneHandler)
+	public EnergyEnterScreen(Component title, LongConsumer doneHandler)
 	{
 		super(title);
 		this.doneHandler = doneHandler;
 
-		this.jules = 0L;
-		this.displayUnit = EnergyUnit.getConfigured();
+		this.energy = 0L;
 	}
 
 	@Override
@@ -66,7 +63,7 @@ public class EnergyEnterScreen extends WidgetScreen
 		this.setFocused(this.editBox);
 
 		ButtonWidget doneButton = new ButtonWidget(this.editBox.getX() + this.editBox.getWidth() - 40, this.editBox.getY() + this.editBox.getHeight() + 2, 40, 20, COMPONENT_ENTER);
-		doneButton.addPressHandler($ -> this.onDone());
+		doneButton.addPressHandler(_ -> this.onDone());
 		this.addRenderableWidget(doneButton);
 	}
 
@@ -75,20 +72,18 @@ public class EnergyEnterScreen extends WidgetScreen
 	{
 		super.tick();
 
-		this.displayUnit = EnergyUnit.getConfigured();
-
-		if (this.julesChanged)
+		if (this.energyChanged)
 		{
-			this.julesChanged = false;
-			this.editBox.setValue(Component.translatable("%s %s", BigDecimal.valueOf(this.jules / this.displayUnit.getConversion()).stripTrailingZeros().toPlainString(), Component.translatable(this.displayUnit.getTranslationKey())).getString());
+			this.energyChanged = false;
+			this.editBox.setValue(Component.translatable("%s %s", BigDecimal.valueOf(this.energy).stripTrailingZeros().toPlainString(), MekanismLang.ENERGY_FORGE.translate()).getString());
 			this.editBox.moveCursorToEnd(false);
 			this.editBox.setHighlightPos(0);
 		}
 
-		this.updateJules();
+		this.updateEnergy();
 	}
 
-	private boolean updateJules()
+	private boolean updateEnergy()
 	{
 		String text = this.editBox.getValue();
 
@@ -98,34 +93,8 @@ public class EnergyEnterScreen extends WidgetScreen
 		}
 
 		this.lastText = text;
-		EnergyUnit energyUnit = this.displayUnit;
 		VolumeUnit volumeUnit = VolumeUnit.ONE;
 		text = text.replaceAll("[\\s_]", "");
-
-		for (EnergyUnit unit : EnergyUnit.values())
-		{
-			if (!unit.isEnabled())
-			{
-				continue;
-			}
-
-			String tabName = unit.getTabName();
-
-			if (text.length() < tabName.length())
-			{
-				continue;
-			}
-
-			String substring = text.substring(text.length() - tabName.length());
-
-			if (substring.equalsIgnoreCase(tabName))
-			{
-				energyUnit = unit;
-				text = text.substring(0, text.length() - tabName.length());
-				break;
-			}
-
-		}
 
 		for (VolumeUnit unit : VolumeUnit.values())
 		{
@@ -152,75 +121,74 @@ public class EnergyEnterScreen extends WidgetScreen
 
 		}
 
-		double parsedValue = 0.0D;
+		long parsedValue = 0L;
 
 		try
 		{
-			double raw = Double.parseDouble(text);
-			parsedValue = raw * Math.pow(1000.0D, volumeUnit.getMultiplier());
+			double raw = Long.parseLong(text);
+			parsedValue = (long) (raw * Math.pow(1000.0D, volumeUnit.getMultiplier()));
 		}
 		catch (Exception e)
 		{
-			parsedValue = 0.0D;
+			parsedValue = 0L;
 		}
 
-		this.jules = energyUnit.getConversion() * parsedValue;
+		this.energy = parsedValue;
 		return true;
 	}
 
 	@Override
-	public void renderForeground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	public void renderForeground(GuiGraphicsExtractor guiGraphics)
 	{
-		super.renderForeground(guiGraphics, mouseX, mouseY, partialTick);
+		super.renderForeground(guiGraphics);
 
-		if (this.displayText == null || this.lastJules != this.jules || this.lastUnit != this.displayUnit)
+		if (this.displayText == null || this.lastEnergy != this.energy)
 		{
-			this.lastJules = this.jules;
-			this.lastUnit = this.displayUnit;
-			this.displayText = Component.translatable("=> %s", UnitDisplayUtils.getDisplayShort(this.jules / this.displayUnit.getConversion(), this.displayUnit));
+			this.lastEnergy = this.energy;
+			this.displayText = Component.translatable("=> %s", VolumeTextHelper.formatFE(this.energy));
 		}
 
 		int titleWidth = this.font.width(this.title);
-		guiGraphics.drawString(this.font, this.title, this.editBox.getX() + (this.editBox.getWidth() - titleWidth) / 2, this.editBox.getY() - this.font.lineHeight - 4, 0xFFFFFFFF, true);
+		guiGraphics.text(this.font, this.title, this.editBox.getX() + (this.editBox.getWidth() - titleWidth) / 2, this.editBox.getY() - this.font.lineHeight - 4, 0xFFFFFFFF, true);
 
 		int textX = this.editBox.getX();
 		int textY = this.editBox.getY() + this.editBox.getHeight() + 2;
-		guiGraphics.drawString(this.font, this.displayText, textX, textY, 0xFFFFFFFF, true);
+		guiGraphics.text(this.font, this.displayText, textX, textY, 0xFFFFFFFF, true);
 
 		int exampleX = this.boxX;
 		int exampleY = this.boxY + this.boxHeight - this.font.lineHeight * 2;
-		guiGraphics.drawString(this.font, COMPONENT_EXAMPLE, exampleX, exampleY, 0xFFFFFFFF, true);
-		guiGraphics.drawString(this.font, COMPONENT_EXAMPLES, exampleX + 5, exampleY + this.font.lineHeight, 0xFFFFFFFF, true);
+		guiGraphics.text(this.font, COMPONENT_EXAMPLE, exampleX, exampleY, 0xFFFFFFFF, true);
+		guiGraphics.text(this.font, COMPONENT_EXAMPLES, exampleX + 5, exampleY + this.font.lineHeight, 0xFFFFFFFF, true);
 	}
 
 	protected void onDone()
 	{
 		if (this.doneHandler != null)
 		{
-			this.doneHandler.accept(this.jules);
+			this.doneHandler.accept(this.energy);
 		}
 
 		this.onClose();
 	}
 
 	@Override
-	public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers)
+	public boolean keyPressed(KeyEvent event)
 	{
-		if (pKeyCode == InputConstants.KEY_RETURN || pKeyCode == InputConstants.KEY_NUMPADENTER)
+		if (event.isConfirmation())
 		{
 			this.onDone();
 			return true;
 		}
 
-		return super.keyPressed(pKeyCode, pScanCode, pModifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override
-	public boolean mouseClicked(double pMouseX, double pMouseY, int pButton)
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
 	{
-		if (pButton == InputConstants.MOUSE_BUTTON_RIGHT)
+		if (event.isRightMouse())
 		{
-			if (this.editBox.isMouseOver(pMouseX, pMouseY))
+			if (this.editBox.isMouseOver(event.x(), event.y()))
 			{
 				this.editBox.setValue("");
 				return true;
@@ -228,18 +196,18 @@ public class EnergyEnterScreen extends WidgetScreen
 
 		}
 
-		return super.mouseClicked(pMouseX, pMouseY, pButton);
+		return super.mouseClicked(event, doubleClick);
 	}
 
-	public void setJules(double jules)
+	public void setEnergy(long energy)
 	{
-		this.jules = Math.max(0, jules);
-		this.julesChanged = true;
+		this.energy = Math.max(0, energy);
+		this.energyChanged = true;
 	}
 
 	public double getJules()
 	{
-		return this.jules;
+		return this.energy;
 	}
 
 }

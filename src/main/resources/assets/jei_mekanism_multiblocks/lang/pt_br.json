@@ -40,8 +40,6 @@
 
 	"text.jei_mekanism_multiblocks.result.input_tank": "Tanque de Entrada",
 	"text.jei_mekanism_multiblocks.result.output_tank": "Tanque de Saída",
-	"text.jei_mekanism_multiblocks.result.fluid_tank": "Tanque de Fluido",
-	"text.jei_mekanism_multiblocks.result.chemical_tank": "Tanque Químico",
 	"text.jei_mekanism_multiblocks.result.fuel_tank": "Tanque de Combustível",
 	"text.jei_mekanism_multiblocks.result.water_tank": "Tanque de Água",
 	"text.jei_mekanism_multiblocks.result.steam_tank": "Tanque de Vapor",
@@ -54,6 +52,7 @@
 	"text.jei_mekanism_multiblocks.result.max_water_output": "Saída de Água Máx.",
 	"text.jei_mekanism_multiblocks.result.boil_rate_with": "Taxa de Fervura de '%s'",
 	"text.jei_mekanism_multiblocks.result.cooling_rate_with": "Taxa de Resfriamento de '%s'",
+	"text.jei_mekanism_multiblocks.result.capacity": "Capacidade",
 	"text.jei_mekanism_multiblocks.result.boil_capacity": "Capacidade de Fervura",
 	"text.jei_mekanism_multiblocks.result.energy_capacity": "Capacidade de Energia",
 	"text.jei_mekanism_multiblocks.result.temp_with": "Temp. com '%s'",

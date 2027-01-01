@@ -16,9 +16,8 @@ import mekanism.common.MekanismLang;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class SPSCategory extends MultiblockCategory<SPSCategory.SPSWidget>
 {
-	public static final RecipeType<SPSCategory.SPSWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("sps"), SPSWidget.class);
+	public static final IRecipeType<SPSCategory.SPSWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("sps"), SPSWidget.class);
 
 	public SPSCategory(IGuiHelper helper)
 	{
@@ -80,7 +79,7 @@ public class SPSCategory extends MultiblockCategory<SPSCategory.SPSWidget>
 		{
 			super.load(tag);
 
-			this.setPortCount(tag.getInt("PortCount"));
+			this.setPortCount(tag.getIntOr("PortCount", 0));
 		}
 
 		@Override
@@ -157,8 +156,8 @@ public class SPSCategory extends MultiblockCategory<SPSCategory.SPSWidget>
 			int inputPerAnimatter = MekanismConfig.general.spsInputPerAntimatter.get();
 			long energyPerPolonium = MekanismConfig.general.spsEnergyPerInput.get();
 			long energyPerAntimatter = MathUtils.multiplyClamped(energyPerPolonium, inputPerAnimatter);
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_per_antimatter"), Component.translatable("%s/%s", EnergyDisplay.of(energyPerAntimatter).getTextComponent(), "mB")));
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_per_polonium"), Component.translatable("%s/%s", EnergyDisplay.of(energyPerPolonium).getTextComponent(), "mB")));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_per_antimatter"), VolumeTextHelper.formatFEmb(energyPerAntimatter)));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_per_polonium"), VolumeTextHelper.formatFEmb(energyPerPolonium)));
 			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.antimatter_per_polonium"), VolumeTextHelper.formatMB(inputPerAnimatter)));
 			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.input_tank"), VolumeTextHelper.formatMB(inputPerAnimatter * 2L)));
 			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.output_tank"), VolumeTextHelper.formatMB(MekanismConfig.general.spsOutputTankCapacity.get())));

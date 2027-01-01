@@ -3,14 +3,14 @@ package giselle.jei_mekanism_multiblocks.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.navigation.CommonInputs;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public class ButtonWidget extends ElementWidget
@@ -39,17 +39,17 @@ public class ButtonWidget extends ElementWidget
 	}
 
 	@Override
-	public void onClick(double pMouseX, double pMouseY)
+	public void onClick(MouseButtonEvent pEvent, boolean pDoubleClick)
 	{
 		this.onPress();
 	}
 
 	@Override
-	public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers)
+	public boolean keyPressed(KeyEvent pEvent)
 	{
 		if (this.active && this.visible)
 		{
-			if (CommonInputs.selected(pKeyCode))
+			if (pEvent.isSelection())
 			{
 				this.playDownSound(Minecraft.getInstance().getSoundManager());
 				this.onPress();
@@ -62,16 +62,12 @@ public class ButtonWidget extends ElementWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alpha);
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.enableDepthTest();
-		GuiHelper.blitButton(pGuiGraphics, this.getX(), this.getY(), this.width, this.height, this.active, this.isHoveredOrFocused());
+		GuiHelper.blitButton(pGuiGraphics, this.getX(), this.getY(), this.width, this.height, this.active, this.isHighlighted());
 
-		int j = getFGColor();
-		GuiHelper.drawScaledText(pGuiGraphics, this.getMessage(), this.getX(), this.getY() + (this.height - 8) / 2, this.width, j | Mth.ceil(this.alpha * 255.0F) << 24, true, TextAlignment.CENTER);
+		int j = getLabelTextColor();
+		GuiHelper.drawScaledText(pGuiGraphics, this.getMessage(), this.getX(), this.getY() + (this.height - 8) / 2, this.width, ARGB.color(Mth.ceil(this.alpha * 255.0F), j), true, TextAlignment.CENTER);
 	}
 
 	@Override

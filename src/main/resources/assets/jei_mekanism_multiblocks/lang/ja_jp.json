@@ -27,8 +27,6 @@
 	
 	"text.jei_mekanism_multiblocks.result.input_tank": "入力タンク",
 	"text.jei_mekanism_multiblocks.result.output_tank": "出力タンク",
-	"text.jei_mekanism_multiblocks.result.fluid_tank": "液体タンク",
-	"text.jei_mekanism_multiblocks.result.chemical_tank": "化学物質タンク",
 	"text.jei_mekanism_multiblocks.result.fuel_tank": "燃料タンク",
 	"text.jei_mekanism_multiblocks.result.water_tank": "水タンク",
 	"text.jei_mekanism_multiblocks.result.steam_tank": "蒸気タンク",
@@ -41,6 +39,7 @@
 	"text.jei_mekanism_multiblocks.result.max_water_output": "最大水搬出量",
 	"text.jei_mekanism_multiblocks.result.boil_rate_with": "「%s」加熱レート",
 	"text.jei_mekanism_multiblocks.result.cooling_rate_with": "「%s」冷却レート",
+	"text.jei_mekanism_multiblocks.result.capacity": "容量",
 	"text.jei_mekanism_multiblocks.result.boil_capacity": "加熱容量",
 	"text.jei_mekanism_multiblocks.result.energy_capacity": "エネルギー容量",
 	"text.jei_mekanism_multiblocks.result.temp_with": "「%s」冷却時の温度",

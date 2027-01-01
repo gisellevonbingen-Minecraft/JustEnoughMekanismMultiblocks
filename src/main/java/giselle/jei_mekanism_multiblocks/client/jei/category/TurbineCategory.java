@@ -14,11 +14,7 @@ import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelector;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelectors;
 import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
 import mekanism.api.math.MathUtils;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.util.UnitDisplayUtils;
-import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
-import mekanism.common.util.text.EnergyDisplay;
 import mekanism.generators.common.GeneratorsLang;
 import mekanism.generators.common.MekanismGenerators;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
@@ -26,7 +22,7 @@ import mekanism.generators.common.content.turbine.TurbineValidator;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mekanism.generators.common.registries.GeneratorsItems;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
@@ -41,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineWidget>
 {
-	public static final RecipeType<TurbineCategory.TurbineWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("turbine"), TurbineWidget.class);
+	public static final IRecipeType<TurbineCategory.TurbineWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("turbine"), TurbineWidget.class);
 
 	public TurbineCategory(IGuiHelper helper)
 	{
@@ -122,10 +118,10 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 		{
 			super.load(tag);
 
-			this.setRotorCount(tag.getInt("RotorCount"));
-			this.setVentCount(tag.getInt("VentCount"));
-			this.setCondenserCount(tag.getInt("CondenserCount"));
-			this.setValveCount(tag.getInt("ValveCount"));
+			this.setRotorCount(tag.getIntOr("RotorCount", 0));
+			this.setVentCount(tag.getIntOr("VentCount", 0));
+			this.setCondenserCount(tag.getIntOr("CondenserCount", 0));
+			this.setValveCount(tag.getIntOr("ValveCount", 0));
 		}
 
 		@Override
@@ -255,13 +251,13 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 			PreviewSelector shellSides = PreviewSelectors.shellSidesCCW();
 
 			builder.setBlockShell(casingState, sideState);
-			builder.replaceBlock(shellSides.and(PreviewSelectors.toTop(context -> complexY)), sideState, GeneratorsBlocks.TURBINE_VENT.defaultState(), this.getVentCount());
+			builder.replaceBlock(shellSides.and(PreviewSelectors.toTop(_ -> complexY)), sideState, GeneratorsBlocks.TURBINE_VENT.defaultState(), this.getVentCount());
 			builder.replaceBlock(shellSides, sideState, GeneratorsBlocks.TURBINE_VALVE.defaultState(), this.getValveCount());
-			builder.setBlock(PreviewSelectors.column(context -> new BlockPos(centerX, 1, centerZ), context -> rotorCount), GeneratorsBlocks.TURBINE_ROTOR.defaultState());
-			builder.setBlock(PreviewSelectors.innerPlane(context -> complexY), MekanismBlocks.PRESSURE_DISPERSER.defaultState());
+			builder.setBlock(PreviewSelectors.column(_ -> new BlockPos(centerX, 1, centerZ), _ -> rotorCount), GeneratorsBlocks.TURBINE_ROTOR.defaultState());
+			builder.setBlock(PreviewSelectors.innerPlane(_ -> complexY), MekanismBlocks.PRESSURE_DISPERSER.defaultState());
 			builder.setBlock(complexPos, GeneratorsBlocks.ROTATIONAL_COMPLEX.defaultState());
-			builder.setBlock(PreviewSelectors.planeSpiralCCW(context -> new BlockPos(centerX, upperInnerY, centerZ), context -> this.getNeededCoilCount(this.getBladeCount(rotorCount))), GeneratorsBlocks.ELECTROMAGNETIC_COIL.defaultState());
-			builder.replaceBlock(PreviewSelectors.innerCube(context -> upperInnerY, context -> dimension.getY() - rotorCount - 3), Blocks.AIR.defaultBlockState(), GeneratorsBlocks.SATURATING_CONDENSER.defaultState(), this.getCondenserCount());
+			builder.setBlock(PreviewSelectors.planeSpiralCCW(_ -> new BlockPos(centerX, upperInnerY, centerZ), _ -> this.getNeededCoilCount(this.getBladeCount(rotorCount))), GeneratorsBlocks.ELECTROMAGNETIC_COIL.defaultState());
+			builder.replaceBlock(PreviewSelectors.innerCube(_ -> upperInnerY, _ -> dimension.getY() - rotorCount - 3), Blocks.AIR.defaultBlockState(), GeneratorsBlocks.SATURATING_CONDENSER.defaultState(), this.getCondenserCount());
 		}
 
 		@Override
@@ -301,7 +297,7 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 
 			if (this.needMoreVents)
 			{
-				vent.setFGColor(0xFF8000);
+				vent.setLabelTextColor(0xFF8000);
 				vent.setHeadTooltip(//
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.value_limited", Component.translatable("text.jei_mekanism_multiblocks.result.max_flow_rate")).withStyle(ChatFormatting.RED), //
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.need_more", GeneratorsBlocks.TURBINE_VENT.getTextComponent()).withStyle(ChatFormatting.RED));
@@ -318,7 +314,7 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 
 			if (maxFlow > this.getMaxWaterOutput())
 			{
-				maxWaterOutputWidget.setFGColor(0xFF8000);
+				maxWaterOutputWidget.setLabelTextColor(0xFF8000);
 				maxWaterOutputWidget.setHeadTooltip(//
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.warning").withStyle(ChatFormatting.RED), //
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.water_will_losing").withStyle(ChatFormatting.RED), //
@@ -338,15 +334,16 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 			int rotors = this.getRotorCount();
 			int lowerVolume = this.getLowerVolume(rotors);
 			int blades = this.getBladeCount(rotors);
+			int coils = this.getNeededCoilCount(blades);
 			int vents = this.getVentCount();
 
-			double maxProduction = this.getMaxProduction(lowerVolume, blades, vents);
+			double maxProduction = this.getMaxProduction(lowerVolume, coils, vents);
 			int maxFlow = MathUtils.clampToInt(this.getMaxFlowRateClamped(lowerVolume, vents));
 			long maxWaterOutput = this.getMaxWaterOutput();
 			long steamTank = this.getSteamTank(lowerVolume);
 			long energyCapacity = this.getEnergyCapacity(volume);
 
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.max_production"), Component.translatable("%s/t", EnergyDisplay.of((long) maxProduction).getTextComponent())));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.max_production"), VolumeTextHelper.formatFEt(maxProduction)));
 			ResultWidget maxFlowRateWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.max_flow_rate"), VolumeTextHelper.formatMBt(maxFlow));
 			consumer.accept(maxFlowRateWidget);
 
@@ -354,7 +351,7 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 
 			if (this.needMoreVents)
 			{
-				maxFlowRateWidget.getValueLabel().setFGColor(0xFF8000);
+				maxFlowRateWidget.getValueLabel().setLabelTextColor(0xFF8000);
 				maxFlowRateWidget.setTooltipMessage(//
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.limited").withStyle(ChatFormatting.RED), //
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.need_more", GeneratorsBlocks.TURBINE_VENT.getTextComponent()).withStyle(ChatFormatting.RED)//
@@ -366,7 +363,7 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 
 			if (maxFlow > maxWaterOutput)
 			{
-				maxWaterOutputWidget.getValueLabel().setFGColor(0xFF8000);
+				maxWaterOutputWidget.getValueLabel().setLabelTextColor(0xFF8000);
 				maxWaterOutputWidget.setTooltipMessage(//
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.warning").withStyle(ChatFormatting.RED), //
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.water_will_losing").withStyle(ChatFormatting.RED), //
@@ -375,10 +372,14 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 			}
 
 			double productionPerFlow = maxProduction / maxFlow;
-			EnergyUnit configured = EnergyUnit.getConfigured();
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.production_per_flow"), Component.translatable("%s/%s", UnitDisplayUtils.getDisplayShort(productionPerFlow / configured.getConversion(), configured), "mB")));
+
+			if (productionPerFlow > 1.0D)
+			{
+				consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.production_per_flow"), VolumeTextHelper.formatFEmb(productionPerFlow)));
+			}
+
 			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.steam_tank"), VolumeTextHelper.formatMB(steamTank)));
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_capacity"), EnergyDisplay.of(energyCapacity).getTextComponent()));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_capacity"), VolumeTextHelper.formatFE(energyCapacity)));
 		}
 
 		public long getSteamTank(int lowerVolume)
@@ -443,7 +444,10 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 
 		public int getNeededCoilCount(int bladeCount)
 		{
-			return Mth.ceil((double) bladeCount / MekanismGeneratorsConfig.generators.turbineBladesPerCoil.get());
+			double bladesPerCoil = MekanismGeneratorsConfig.generators.turbineBladesPerCoil.get();
+			int max = Mth.floor(TurbineValidator.MAX_BLADES / bladesPerCoil);
+			int coils = Mth.ceil(bladeCount / bladesPerCoil);
+			return Math.min(coils, max);
 		}
 
 		public double getMaxFlowRateUnclamped(int lowerVolume)
@@ -462,17 +466,13 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 			return (long) this.getCondenserCount() * MekanismGeneratorsConfig.generators.condenserRate.get();
 		}
 
-		public double getMaxProduction(int lowerVolume, int blades, int vents)
+		public double getMaxProduction(int lowerVolume, int coils, int vents)
 		{
 			double flowRate = this.getMaxFlowRateClamped(lowerVolume, vents);
 
-			if (flowRate > 0.0D)
+			if (MathUtils.clampToInt(flowRate) > 0)
 			{
-				int coils = this.getNeededCoilCount(lowerVolume);
-				double steamPerBlade = MekanismConfig.general.maxEnergyPerSteam.get() / (double) TurbineValidator.MAX_BLADES;
-				int bladesSupported = coils * MekanismGeneratorsConfig.generators.turbineBladesPerCoil.get();
-				int generationLimiter = Math.min(blades, bladesSupported);
-				return steamPerBlade * (flowRate * generationLimiter);
+				return MathUtils.multiplyClamped(coils, MekanismGeneratorsConfig.generators.turbineEnergyPerCoil.get());
 			}
 			else
 			{

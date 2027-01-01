@@ -5,8 +5,7 @@
 	"compatibilityLevel": "JAVA_17",
 	"client": [
 		"jei.RecipeGuiLogicAccessor",
-		"jei.RecipesGuiMixin",
-		"emi.JemiPluginMixin"
+		"jei.RecipesGuiMixin"
 	],
 	"mixins": [],
 	"injectors": {

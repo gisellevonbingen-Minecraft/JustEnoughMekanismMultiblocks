@@ -1,8 +1,9 @@
 package giselle.jei_mekanism_multiblocks.client.gui;
 
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public class LabelWidget extends ElementWidget
@@ -23,9 +24,9 @@ public class LabelWidget extends ElementWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
-		int color = this.getFGColor() | Mth.ceil(this.alpha * 255.0F) << 24;
+		int color = ARGB.color(Mth.ceil(this.alpha * 255.0F), this.getLabelTextColor());
 		Component message = this.getMessage();
 		GuiHelper.drawScaledText(pGuiGraphics, message, this.getX(), this.getY(), this.width, color, this.isShadow(), this.getAlignment());
 	}

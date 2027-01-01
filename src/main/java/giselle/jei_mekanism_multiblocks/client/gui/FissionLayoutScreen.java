@@ -19,15 +19,19 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import mekanism.generators.common.GeneratorsLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 public class FissionLayoutScreen extends WidgetScreen
 {
-	private static final ResourceLocation TEXTURE = JEI_MekanismMultiblocks.rl("textures/gui/fission_layout.png");
+	private static final Identifier TEXTURE = JEI_MekanismMultiblocks.rl("textures/gui/fission_layout.png");
+	private static final int TEXTURE_WIDTH = 256;
+	private static final int TEXTURE_HEIGHT = 256;
 	private static final Int2ObjectMap<Component> PILLAR_COMPONENT_CACHE = new Int2ObjectOpenHashMap<>();
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Component COMPONENT_RESET = Component.translatable("text.jei_mekanism_multiblocks.reset");
@@ -160,9 +164,9 @@ public class FissionLayoutScreen extends WidgetScreen
 	}
 
 	@Override
-	public void renderForeground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	public void renderForeground(GuiGraphicsExtractor guiGraphics)
 	{
-		super.renderForeground(guiGraphics, mouseX, mouseY, partialTick);
+		super.renderForeground(guiGraphics);
 
 		Layout layout = this.layout;
 
@@ -183,14 +187,14 @@ public class FissionLayoutScreen extends WidgetScreen
 				{
 					u += CELL_WIDTH;
 
-					if (coordX <= mouseX && mouseX < coordX + CELL_WIDTH && coordZ <= mouseY && mouseY < coordZ + CELL_HEIGHT)
+					if (coordX <= guiGraphics.mouseX() && guiGraphics.mouseX() < coordX + CELL_WIDTH && coordZ <= guiGraphics.mouseY() && guiGraphics.mouseY() < coordZ + CELL_HEIGHT)
 					{
 						u += CELL_WIDTH;
 					}
 
 				}
 
-				guiGraphics.blit(TEXTURE, coordX, coordZ, u, v, CELL_WIDTH, CELL_HEIGHT);
+				guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, coordX, coordZ, u, v, CELL_WIDTH, CELL_HEIGHT, TEXTURE_WIDTH, TEXTURE_HEIGHT);
 
 				if (!outer)
 				{
@@ -201,7 +205,7 @@ public class FissionLayoutScreen extends WidgetScreen
 						Component text = PILLAR_COMPONENT_CACHE.computeIfAbsent(pillar, s -> Component.literal(String.valueOf(s)));
 						int textWidth = this.pillarTextWidthCache.computeIfAbsent(text, s -> this.font.width((Component) s));
 						int textHeight = this.font.lineHeight;
-						guiGraphics.drawString(this.font, text, coordX + (CELL_WIDTH - textWidth) / 2, coordZ + (CELL_HEIGHT - textHeight), 0xFFFFFFFF, false);
+						guiGraphics.text(this.font, text, coordX + (CELL_WIDTH - textWidth) / 2, coordZ + (CELL_HEIGHT - textHeight), 0xFFFFFFFF, false);
 					}
 
 				}
@@ -261,28 +265,28 @@ public class FissionLayoutScreen extends WidgetScreen
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button)
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
 	{
 		this.setImportButtonResult(Result.NONE);
 		this.setExportButtonResult(Result.NONE);
 
 		Layout layout = this.layout;
-		int x = (int) (mouseX - GRID_X) / CELL_WIDTH;
-		int z = (int) (mouseY - GRID_Y) / CELL_HEIGHT;
+		int x = (int) (event.x() - GRID_X) / CELL_WIDTH;
+		int z = (int) (event.y() - GRID_Y) / CELL_HEIGHT;
 
 		if (layout.canPillar(x, z))
 		{
-			if (button == 0)
+			if (event.isLeftMouse())
 			{
 				layout.setPillar(x, z, layout.getPillarMax());
 				this.layoutDirty = true;
 			}
-			else if (button == 1)
+			else if (event.isRightMouse())
 			{
 				layout.setPillar(x, z, 0);
 				this.layoutDirty = true;
 			}
-			else if (button == 2)
+			else if (event.isMiddleMouse())
 			{
 				this.dragPillar = layout.getPillar(x, z);
 			}
@@ -297,7 +301,7 @@ public class FissionLayoutScreen extends WidgetScreen
 			this.dragging = false;
 		}
 
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
@@ -320,27 +324,27 @@ public class FissionLayoutScreen extends WidgetScreen
 	}
 
 	@Override
-	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY)
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy)
 	{
 		Layout layout = this.layout;
-		int x = (int) (mouseX - GRID_X) / CELL_WIDTH;
-		int z = (int) (mouseY - GRID_Y) / CELL_HEIGHT;
+		int x = (int) (event.x() - GRID_X) / CELL_WIDTH;
+		int z = (int) (event.y() - GRID_Y) / CELL_HEIGHT;
 
 		if (this.dragging && (this.prevX != x || this.prevZ != z))
 		{
 			if (layout.canPillar(x, z))
 			{
-				if (button == 0)
+				if (event.isLeftMouse())
 				{
 					layout.setPillar(x, z, layout.getPillarMax());
 					this.layoutDirty = true;
 				}
-				else if (button == 1)
+				else if (event.isRightMouse())
 				{
 					layout.setPillar(x, z, 0);
 					this.layoutDirty = true;
 				}
-				else if (button == 2)
+				else if (event.isMiddleMouse())
 				{
 					layout.setPillar(x, z, this.dragPillar);
 					this.layoutDirty = true;
@@ -353,7 +357,7 @@ public class FissionLayoutScreen extends WidgetScreen
 
 		}
 
-		return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+		return super.mouseDragged(event, dx, dy);
 	}
 
 	private void onBurnRateChanged(long burnRate)
@@ -512,19 +516,19 @@ public class FissionLayoutScreen extends WidgetScreen
 		if (result == Result.SUCCESS)
 		{
 			this.importButton.setMessage(COMPONENT_CHECK);
-			this.importButton.setFGColor(0xFF00FF00);
+			this.importButton.setLabelTextColor(0xFF00FF00);
 			this.importButton.setTooltip(Tooltip.create(COMPONENT_IMPORTED_SUCCESSFULLY));
 		}
 		else if (result == Result.ERROR)
 		{
 			this.importButton.setMessage(COMPONENT_ERROR);
-			this.importButton.setFGColor(0xFFFF0000);
+			this.importButton.setLabelTextColor(0xFFFF0000);
 			this.importButton.setTooltip(Tooltip.create(COMPONENT_JSON_SYNTAX_ERROR));
 		}
 		else
 		{
 			this.importButton.setMessage(COMPONENT_IMPORT);
-			this.importButton.setFGColor(0xFFFFFFFF);
+			this.importButton.setLabelTextColor(0xFFFFFFFF);
 			this.importButton.setTooltip(Tooltip.create(COMPONENT_IMPORT_FROM_CLIPBOARD));
 		}
 
@@ -542,19 +546,19 @@ public class FissionLayoutScreen extends WidgetScreen
 		if (result == Result.SUCCESS)
 		{
 			this.exportButton.setMessage(COMPONENT_CHECK);
-			this.exportButton.setFGColor(0xFF00FF00);
+			this.exportButton.setLabelTextColor(0xFF00FF00);
 			this.exportButton.setTooltip(Tooltip.create(COMPONENT_EXPORTED_SUCCESSFULLY));
 		}
 		else if (result == Result.ERROR)
 		{
 			this.exportButton.setMessage(COMPONENT_ERROR);
-			this.exportButton.setFGColor(0xFFFF0000);
+			this.exportButton.setLabelTextColor(0xFFFF0000);
 			this.exportButton.setTooltip(Tooltip.create(Component.translatable("ERROR")));
 		}
 		else
 		{
 			this.exportButton.setMessage(COMPONENT_EXPORT);
-			this.exportButton.setFGColor(0xFFFFFFFF);
+			this.exportButton.setLabelTextColor(0xFFFFFFFF);
 			this.exportButton.setTooltip(Tooltip.create(COMPONENT_EXPORT_TO_CLIPBOARD));
 		}
 

@@ -8,7 +8,7 @@ import java.util.Map.Entry;
 
 import com.ibm.icu.text.DecimalFormat;
 
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public abstract class SliderWithButtons<SLIDER extends SliderWidget> extends ElementWidget
@@ -63,9 +63,9 @@ public abstract class SliderWithButtons<SLIDER extends SliderWidget> extends Ele
 	{
 		ButtonWidget button = new ButtonWidget(0, 0, 0, 0, message);
 		this.updateAdjustButtonTooltip(button, direction);
-		button.addPressHandler(b ->
+		button.addPressHandler(_ ->
 		{
-			int delta = Screen.hasShiftDown() ? SHIFT_DELTA : NORMAL_DELTA;
+			int delta = Minecraft.getInstance().hasShiftDown() ? SHIFT_DELTA : NORMAL_DELTA;
 			this.onAdjustButtonPress(delta * direction);
 		});
 		this.button2DirectionMap.put(button, direction);
@@ -119,15 +119,15 @@ public abstract class SliderWithButtons<SLIDER extends SliderWidget> extends Ele
 	protected void updateChildrenBounds()
 	{
 		ButtonWidget plusButton = this.getPlusButton();
-		plusButton.setX(this.getWidth() - plusButton.getWidth());
-		plusButton.setY(0);
+		plusButton.setX(this.getX() + this.getWidth() - plusButton.getWidth());
+		plusButton.setY(this.getY());
 
 		ButtonWidget minusButton = this.getMinusButton();
 		minusButton.setX(plusButton.getX() - minusButton.getWidth());
 		minusButton.setY(plusButton.getY());
 
 		SLIDER slider = this.getSlider();
-		slider.setX(0);
+		slider.setX(this.getX());
 		slider.setY(minusButton.getY());
 		slider.setWidth(minusButton.getX() - slider.getX());
 	}

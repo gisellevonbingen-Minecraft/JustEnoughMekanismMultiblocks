@@ -1,194 +1,144 @@
 package giselle.jei_mekanism_multiblocks.client.preview;
 
-import org.joml.Matrix4f;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
-import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class PreviewMesh implements AutoCloseable
 {
-	private static final RenderType RENDER_TYPE = RenderType.translucent();
-
 	private final PreviewLevel level;
-	private final BlockPos renderMin;
-	private final BlockPos renderMax;
-	private final RandomSource randomSource;
-
-	private VertexBuffer vertexBuffer;
-	private MeshData.SortState sortState;
-	private Matrix4f sortedPose;
-	private VertexSorting sortedWith;
+	private final Map<ChunkSectionLayer, List<PreviewQuad>> layers = new EnumMap<>(ChunkSectionLayer.class);
+	private BlockStateModelSet compiledModels;
 	private int compiledHeight = -1;
 
 	public PreviewMesh(PreviewLevel level)
 	{
 		this.level = level;
-		Vec3i dimension = level.getDimension();
-		this.renderMin = BlockPos.ZERO;
-		this.renderMax = new BlockPos(dimension.getX() - 1, dimension.getY() - 1, dimension.getZ() - 1);
-		this.randomSource = RandomSource.create(0L);
 	}
 
-	public void render(PoseStack pose, BlockRenderDispatcher renderer)
+	public boolean isCurrent(BlockStateModelSet models)
 	{
-		if (this.compiledHeight != this.level.getRenderHeight())
+		return this.compiledModels == models && this.compiledHeight == this.level.getRenderHeight();
+	}
+
+	public void submit(PoseStack pose, SubmitNodeCollector collector, BlockStateModelSet models)
+	{
+		if (!this.isCurrent(models))
 		{
-			this.compile(renderer, pose.last().pose());
+			this.compile(models);
 		}
 
-		if (this.vertexBuffer == null)
+		for (var layer : this.layers.entrySet())
 		{
-			return;
-		}
+			List<PreviewQuad> quads = layer.getValue();
 
-		this.resortIfNeeded(pose.last().pose());
+			if (layer.getKey() == ChunkSectionLayer.TRANSLUCENT)
+			{
+				Matrix4fc transform = pose.last().pose();
+				quads.sort(Comparator.comparingDouble(quad -> quad.viewDepth(transform)));
+			}
 
-		try
-		{
-			RENDER_TYPE.setupRenderState();
-			this.vertexBuffer.bind();
-			Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-			modelView.mul(pose.last().pose());
-			this.vertexBuffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-		}
-		finally
-		{
-			VertexBuffer.unbind();
-			RENDER_TYPE.clearRenderState();
+			RenderType renderType = switch (layer.getKey())
+			{
+				case SOLID -> RenderTypes.solidMovingBlock();
+				case CUTOUT -> RenderTypes.cutoutMovingBlock();
+				case TRANSLUCENT -> RenderTypes.translucentMovingBlock();
+			};
+
+			collector.submitCustomGeometry(pose, renderType, (blockPose, vertices) ->
+			{
+				PoseStack.Pose quadPose = blockPose.copy();
+
+				for (PreviewQuad quad : quads)
+				{
+					quad.draw(blockPose, quadPose, vertices);
+				}
+
+			});
 		}
 
 	}
 
-	private void compile(BlockRenderDispatcher renderer, Matrix4f pose)
+	private void compile(BlockStateModelSet models)
 	{
 		this.close();
+		int height = this.level.getRenderHeight();
+		ModelBlockRenderer renderer = new ModelBlockRenderer(true, true, Minecraft.getInstance().getBlockColors());
 
-		try (ByteBufferBuilder vertices = new ByteBufferBuilder(RENDER_TYPE.bufferSize()); ByteBufferBuilder indices = new ByteBufferBuilder(RENDER_TYPE.bufferSize()))
+		for (var block : this.level.getBlockStates().entrySet())
 		{
-			BufferBuilder builder = new BufferBuilder(vertices, RENDER_TYPE.mode(), RENDER_TYPE.format());
-			PoseStack blockPose = new PoseStack();
+			BlockPos pos = block.getKey();
 
-			for (BlockPos pos : BlockPos.betweenClosed(this.renderMin, this.renderMax))
+			if (pos.getY() >= height)
 			{
-				blockPose.pushPose();
-				blockPose.translate(pos.getX(), pos.getY(), pos.getZ());
-				renderer.renderBatched(this.level.getBlockState(pos), pos, this.level, blockPose, builder, true, this.randomSource, ModelData.EMPTY, null);
-				blockPose.popPose();
+				continue;
 			}
 
-			VertexSorting sorting = RenderSystem.getVertexSorting();
-			MeshData mesh = builder.build();
-
-			if (mesh != null)
-			{
-				try
-				{
-					this.sortState = mesh.sortQuads(indices, transformedSorting(pose, sorting));
-					this.vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-					this.vertexBuffer.bind();
-					MeshData uploadMesh = mesh;
-					mesh = null;
-
-					this.vertexBuffer.upload(uploadMesh);
-					this.sortedPose = new Matrix4f(pose);
-					this.sortedWith = sorting;
-				}
-				finally
-				{
-					VertexBuffer.unbind();
-
-					if (mesh != null)
-					{
-						mesh.close();
-					}
-
-				}
-
-			}
-
+			BlockState state = block.getValue();
+			renderer.tesselateBlock(this::addQuad, pos.getX(), pos.getY(), pos.getZ(), this.level, pos, state, models.get(state), state.getSeed(pos));
 		}
 
-		this.compiledHeight = this.level.getRenderHeight();
+		this.compiledHeight = height;
+		this.compiledModels = models;
 	}
 
-	private void resortIfNeeded(Matrix4f pose)
+	private void addQuad(float x, float y, float z, BakedQuad quad, QuadInstance lighting)
 	{
-		VertexSorting sorting = RenderSystem.getVertexSorting();
+		QuadInstance copy = new QuadInstance();
+		copy.setColor(lighting.getColor());
+		copy.setOverlayCoords(lighting.overlayCoords());
 
-		if (this.sortState == null || (pose.equals(this.sortedPose) && sorting == this.sortedWith))
+		for (int vertex = 0; vertex < 4; vertex++)
 		{
-			return;
+			copy.setBrightness(vertex, lighting.getBrightness(vertex));
+			copy.setLightCoords(vertex, lighting.getLightCoords(vertex));
 		}
 
-		try (ByteBufferBuilder indices = new ByteBufferBuilder(RENDER_TYPE.bufferSize()))
-		{
-			ByteBufferBuilder.Result result = this.sortState.buildSortedIndexBuffer(indices, transformedSorting(pose, sorting));
-
-			try
-			{
-				this.vertexBuffer.bind();
-				ByteBufferBuilder.Result uploadResult = result;
-				result = null;
-				this.vertexBuffer.uploadIndexBuffer(uploadResult);
-			}
-			finally
-			{
-				VertexBuffer.unbind();
-
-				if (result != null)
-				{
-					result.close();
-				}
-
-			}
-
-		}
-
-		this.sortedPose = new Matrix4f(pose);
-		this.sortedWith = sorting;
-	}
-
-	private static VertexSorting transformedSorting(Matrix4f pose, VertexSorting sorting)
-	{
-		return centroids ->
-		{
-			Vector3f[] transformed = new Vector3f[centroids.length];
-
-			for (int i = 0; i < centroids.length; i++)
-			{
-				transformed[i] = new Vector3f(centroids[i]).mulPosition(pose);
-			}
-
-			return sorting.sort(transformed);
-		};
+		Vector3f center = new Vector3f(quad.position0()).add(quad.position1()).add(quad.position2()).add(quad.position3()).mul(0.25F).add(x, y, z);
+		this.layers.computeIfAbsent(quad.materialInfo().layer(), _ -> new ArrayList<>()).add(new PreviewQuad(x, y, z, quad, copy, center));
 	}
 
 	@Override
 	public void close()
 	{
-		if (this.vertexBuffer != null)
+		this.layers.clear();
+		this.compiledModels = null;
+		this.compiledHeight = -1;
+	}
+
+	private record PreviewQuad(float x, float y, float z, BakedQuad quad, QuadInstance lighting, Vector3f center)
+	{
+		private float viewDepth(Matrix4fc transform)
 		{
-			this.vertexBuffer.close();
-			this.vertexBuffer = null;
+			return transform.m02() * this.center.x + transform.m12() * this.center.y + transform.m22() * this.center.z + transform.m32();
 		}
 
-		this.sortState = null;
-		this.sortedPose = null;
-		this.sortedWith = null;
-		this.compiledHeight = -1;
+		private void draw(PoseStack.Pose blockPose, PoseStack.Pose quadPose, VertexConsumer vertices)
+		{
+			quadPose.pose().set(blockPose.pose()).translate(this.x, this.y, this.z);
+			vertices.putBakedQuad(quadPose, this.quad, this.lighting);
+		}
+
 	}
 
 }

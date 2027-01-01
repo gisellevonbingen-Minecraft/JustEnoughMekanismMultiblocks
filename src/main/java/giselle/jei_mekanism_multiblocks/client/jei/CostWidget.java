@@ -9,7 +9,7 @@ import giselle.jei_mekanism_multiblocks.client.gui.ElementWidget;
 import mekanism.common.util.text.TextUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
@@ -28,7 +28,7 @@ public class CostWidget extends ElementWidget
 	{
 		super(pX, pY, pWidth, pHeight, Component.empty());
 		this.itemStack = itemStack;
-		this.packedFGColor = 0x3F3F3F;
+		this.setLabelTextColor(0xFF3F3F3F);
 
 		int count = itemStack.getCount();
 		int maxStackSize = itemStack.getMaxStackSize();
@@ -61,19 +61,19 @@ public class CostWidget extends ElementWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
 		Minecraft minecraft = Minecraft.getInstance();
 		Font font = minecraft.font;
 
 		Rect2i itemRect = this.getItemBounds();
 		ItemStack itemStack = this.getItemStack();
-		pGuiGraphics.renderFakeItem(itemStack, itemRect.getX(), itemRect.getY());
+		pGuiGraphics.fakeItem(itemStack, itemRect.getX(), itemRect.getY());
 
 		int textX = itemRect.getX() + 18;
 		int textY = itemRect.getY();
-		int textWidth = this.width - textX;
-		int color = this.getFGColor();
+		int textWidth = this.getX() + this.getWidth() - textX;
+		int color = this.getLabelTextColor();
 		boolean shadow = false;
 
 		if (this.hasCountExpressionComponent)

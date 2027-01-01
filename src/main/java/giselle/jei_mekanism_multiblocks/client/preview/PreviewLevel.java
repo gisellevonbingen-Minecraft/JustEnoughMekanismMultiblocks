@@ -5,11 +5,10 @@ import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -20,8 +19,6 @@ import net.minecraft.world.level.material.FluidState;
 
 public class PreviewLevel implements BlockAndTintGetter
 {
-	private static boolean CONSTANT_AMBIENT_LIGHT = true;
-
 	private final Vec3i dimension;
 	private final Map<BlockPos, BlockState> blocks;
 
@@ -46,7 +43,7 @@ public class PreviewLevel implements BlockAndTintGetter
 
 	public void setRenderHeight(int renderHeight)
 	{
-		this.renderHeight = Mth.clamp(renderHeight, 0, this.dimension.getY());
+		this.renderHeight = Math.clamp(renderHeight, 0, this.dimension.getY());
 	}
 
 	@Override
@@ -85,36 +82,15 @@ public class PreviewLevel implements BlockAndTintGetter
 	}
 
 	@Override
-	public int getMinBuildHeight()
+	public int getMinY()
 	{
 		return 0;
 	}
 
 	@Override
-	public float getShade(Direction direction, boolean shade)
-	{
-		if (shade)
-		{
-			return switch (direction)
-			{
-				case DOWN -> CONSTANT_AMBIENT_LIGHT ? 0.9F : 0.5F;
-				case UP -> CONSTANT_AMBIENT_LIGHT ? 0.9F : 1.0F;
-				case NORTH, SOUTH -> 0.8F;
-				case WEST, EAST -> 0.6F;
-				default -> 1.0F;
-			};
-		}
-		else
-		{
-			return CONSTANT_AMBIENT_LIGHT ? 0.9F : 1.0F;
-		}
-
-	}
-
-	@Override
 	public LevelLightEngine getLightEngine()
 	{
-		return null;
+		return LevelLightEngine.EMPTY;
 	}
 
 	@Override
@@ -133,6 +109,12 @@ public class PreviewLevel implements BlockAndTintGetter
 	public int getBlockTint(BlockPos pos, ColorResolver resolver)
 	{
 		return 0xFFFFFFFF;
+	}
+
+	@Override
+	public CardinalLighting cardinalLighting()
+	{
+		return CardinalLighting.DEFAULT;
 	}
 
 }

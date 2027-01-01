@@ -5,7 +5,7 @@ import org.apache.logging.log4j.Logger;
 
 import giselle.jei_mekanism_multiblocks.client.JEI_MekanismMultiblocks_Client;
 import giselle.jei_mekanism_multiblocks.common.config.JEI_MekanismMultiblocks_Config;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoadingContext;
@@ -31,7 +31,7 @@ public class JEI_MekanismMultiblocks
 		ModLoadingContext modLoadingContext = ModLoadingContext.get();
 		JEI_MekanismMultiblocks_Config.registerConfigs(modLoadingContext);
 
-		if (FMLEnvironment.dist.isClient())
+		if (FMLEnvironment.getDist().isClient())
 		{
 			JEI_MekanismMultiblocks_Client.init();
 		}
@@ -51,9 +51,9 @@ public class JEI_MekanismMultiblocks
 		EMILoaded = modList.isLoaded("emi");
 	}
 
-	public static ResourceLocation rl(String path)
+	public static Identifier rl(String path)
 	{
-		return ResourceLocation.fromNamespaceAndPath(MODID, path);
+		return Identifier.fromNamespaceAndPath(MODID, path);
 	}
 
 }

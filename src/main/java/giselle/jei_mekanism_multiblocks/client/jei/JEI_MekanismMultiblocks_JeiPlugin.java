@@ -20,23 +20,20 @@ import giselle.jei_mekanism_multiblocks.client.jei.category.LasersCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.MatrixCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.SPSCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.TurbineCategory;
-import giselle.jei_mekanism_multiblocks.client.jei.category.better_fusion.BetterFusionReactorCategory;
-import giselle.jei_mekanism_multiblocks.client.jei.category.evolved.APTCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.extras.ExtraMatrixCategory;
-import giselle.jei_mekanism_multiblocks.client.jei.category.extras.NaquadahReactorCategory;
 import giselle.jei_mekanism_multiblocks.common.JEI_MekanismMultiblocks;
 import giselle.jei_mekanism_multiblocks.common.config.ClientConfig;
 import giselle.jei_mekanism_multiblocks.common.config.JEI_MekanismMultiblocks_Config;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IModIngredientRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
 
 @mezz.jei.api.JeiPlugin
@@ -50,14 +47,14 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 	}
 
 	@Override
-	public ResourceLocation getPluginUid()
+	public Identifier getPluginUid()
 	{
 		return JEI_MekanismMultiblocks.rl("jei_plugin");
 	}
 
-	private final Map<RecipeType<? extends MultiblockWidget>, MultiblockCategory<? extends MultiblockWidget>> categoryMap;
+	private final Map<IRecipeType<? extends MultiblockWidget>, MultiblockCategory<? extends MultiblockWidget>> categoryMap;
 	private final List<MultiblockCategory<? extends MultiblockWidget>> categoryList;
-	private final Map<RecipeType<? extends MultiblockWidget>, MultiblockWidget> widgetMap;
+	private final Map<IRecipeType<? extends MultiblockWidget>, MultiblockWidget> widgetMap;
 	private final List<MultiblockWidget> widgetList;
 	private IJeiRuntime jeiRuntime;
 
@@ -113,7 +110,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 
 		if (JEI_MekanismMultiblocks.BetterFusionReactorLoaded)
 		{
-			this.addCategory(registration, config.betterFusionVisible, () -> new BetterFusionReactorCategory(guiHelper));
+			// this.addCategory(registration, config.betterFusionVisible, () -> new BetterFusionReactorCategory(guiHelper));
 		}
 
 		if (JEI_MekanismMultiblocks.MekanismExtrasLoaded)
@@ -122,14 +119,14 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 
 			if (JEI_MekanismMultiblocks.MekanismGeneratorsLoaded)
 			{
-				this.addCategory(registration, config.naquadahReactorVisible, () -> new NaquadahReactorCategory(guiHelper));
+				// this.addCategory(registration, config.naquadahReactorVisible, () -> new NaquadahReactorCategory(guiHelper));
 			}
 
 		}
 
 		if (JEI_MekanismMultiblocks.EvoledMekanismLoaded)
 		{
-			this.addCategory(registration, config.aptVisible, () -> new APTCategory(guiHelper));
+			// this.addCategory(registration, config.aptVisible, () -> new APTCategory(guiHelper));
 		}
 
 	}
@@ -175,7 +172,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 		for (MultiblockCategory<?> category : this.getCategories())
 		{
 			@SuppressWarnings("unchecked")
-			RecipeType<MultiblockWidget> recipeType = (RecipeType<MultiblockWidget>) category.getRecipeType();
+			IRecipeType<MultiblockWidget> recipeType = (IRecipeType<MultiblockWidget>) category.getRecipeType();
 			registration.addRecipes(recipeType, Arrays.asList(this.createWidget(category)));
 		}
 
@@ -185,7 +182,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 	{
 		try
 		{
-			RecipeType<WIDGET> recipeType = category.getRecipeType();
+			IRecipeType<WIDGET> recipeType = category.getRecipeType();
 			WIDGET widget = recipeType.getRecipeClass().getDeclaredConstructor().newInstance();
 
 			if (SavedData.hasMultiblock(recipeType.getUid()))
@@ -193,7 +190,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 				widget.load(SavedData.getMultiblock(recipeType.getUid()));
 			}
 
-			widget.addChangedHandler(w -> this.onWidgetChanged(category, widget));
+			widget.addChangedHandler(_ -> this.onWidgetChanged(category, widget));
 
 			this.widgetMap.put(recipeType, widget);
 			this.widgetList.add(widget);
@@ -221,7 +218,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 	}
 
 	@SuppressWarnings("unchecked")
-	public <RECIPE_TYPE extends MultiblockWidget> MultiblockCategory<? extends RECIPE_TYPE> getCategory(RecipeType<RECIPE_TYPE> recipeType)
+	public <RECIPE_TYPE extends MultiblockWidget> MultiblockCategory<? extends RECIPE_TYPE> getCategory(IRecipeType<RECIPE_TYPE> recipeType)
 	{
 		return (MultiblockCategory<? extends RECIPE_TYPE>) this.categoryMap.get(recipeType);
 	}
@@ -232,7 +229,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 	}
 
 	@SuppressWarnings("unchecked")
-	public <RECIPE_TYPE extends MultiblockWidget> RECIPE_TYPE getWidget(RecipeType<RECIPE_TYPE> recipeType)
+	public <RECIPE_TYPE extends MultiblockWidget> RECIPE_TYPE getWidget(IRecipeType<RECIPE_TYPE> recipeType)
 	{
 		return (RECIPE_TYPE) this.widgetMap.get(recipeType);
 	}

@@ -6,6 +6,7 @@ import java.util.List;
 import giselle.jei_mekanism_multiblocks.client.gui.ElementWidget;
 import giselle.jei_mekanism_multiblocks.client.gui.LabelWidget;
 import giselle.jei_mekanism_multiblocks.client.gui.TextAlignment;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class ResultWidget extends ElementWidget
@@ -25,10 +26,10 @@ public class ResultWidget extends ElementWidget
 		super(pX, pY, pWidth, pHeight);
 
 		this.addChild(this.textLabel = new LabelWidget(0, 0, 0, 0, text, TextAlignment.LEFT));
-		this.textLabel.setFGColor(0x3F3F3F);
+		this.textLabel.setLabelTextColor(0x3F3F3F);
 		this.textLabel.setShadow(false);
 		this.addChild(this.valueLabel = new LabelWidget(0, 0, 0, 0, value, TextAlignment.RIGHT));
-		this.valueLabel.setFGColor(0x3F3F3F);
+		this.valueLabel.setLabelTextColor(0x3F3F3F);
 		this.valueLabel.setShadow(false);
 
 		this.pressHandlers = new ArrayList<>();
@@ -43,9 +44,9 @@ public class ResultWidget extends ElementWidget
 	}
 
 	@Override
-	public boolean mouseClicked(double pMouseX, double pMouseY, int pButton)
+	public boolean mouseClicked(MouseButtonEvent pEvent, boolean pDoubleClick)
 	{
-		if (super.mouseClicked(pMouseX, pMouseY, pButton))
+		if (super.mouseClicked(pEvent, pDoubleClick))
 		{
 			for (IPressHandler handler : this.pressHandlers)
 			{
@@ -79,11 +80,11 @@ public class ResultWidget extends ElementWidget
 		int width = this.getWidth();
 
 		LabelWidget textLabel = this.getTextLabel();
-		textLabel.setX(0);
+		textLabel.setX(this.getX());
 		textLabel.setWidth(width);
 
 		LabelWidget valueLabel = this.getValueLabel();
-		valueLabel.setX(0);
+		valueLabel.setX(this.getX());
 		valueLabel.setWidth(width);
 	}
 
@@ -92,7 +93,7 @@ public class ResultWidget extends ElementWidget
 		int height = this.getHeight() / 2;
 
 		LabelWidget textLabel = this.getTextLabel();
-		textLabel.setY(1);
+		textLabel.setY(this.getY() + 1);
 		textLabel.setHeight(height);
 
 		LabelWidget valueLabel = this.getValueLabel();

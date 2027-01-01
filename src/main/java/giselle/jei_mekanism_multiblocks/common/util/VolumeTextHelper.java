@@ -22,6 +22,21 @@ public class VolumeTextHelper
 
 	}
 
+	public static Component formatFE(double value)
+	{
+		return format(value, VolumeUnit.ONE, "FE");
+	}
+
+	public static Component formatFEmb(double value)
+	{
+		return format(value, VolumeUnit.ONE, "FE/mb");
+	}
+
+	public static Component formatFEt(double value)
+	{
+		return format(value, VolumeUnit.ONE, "FE/t");
+	}
+
 	public static Component formatMB(double value)
 	{
 		return format(value, VolumeUnit.MILLI, "B");
@@ -60,7 +75,7 @@ public class VolumeTextHelper
 
 		}
 
-		String text = formatDecimals(remain, decimals, multiplier > -1);
+		String text = formatDecimals(remain, decimals, to.getMultiplier() > from.getMultiplier());
 		return Component.literal(new StringBuilder().append(text).append(" ").append(to.getShortName()).append(unit).toString());
 	}
 

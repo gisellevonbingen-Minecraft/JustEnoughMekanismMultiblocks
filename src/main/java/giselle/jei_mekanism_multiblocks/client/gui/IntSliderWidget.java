@@ -39,7 +39,7 @@ public class IntSliderWidget extends SliderWidget
 		}
 		else
 		{
-			return (int) Math.round(Mth.clampedLerp(minValue, maxValue, pRatio));
+			return (int) Math.round(Mth.clampedLerp(pRatio, minValue, maxValue));
 		}
 
 	}
@@ -55,7 +55,7 @@ public class IntSliderWidget extends SliderWidget
 		}
 		else
 		{
-			value = Mth.clamp(value, minValue, maxValue);
+			value = Math.clamp(value, minValue, maxValue);
 			return Mth.inverseLerp(value, minValue, maxValue);
 		}
 

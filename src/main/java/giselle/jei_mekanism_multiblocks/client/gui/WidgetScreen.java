@@ -1,6 +1,6 @@
 package giselle.jei_mekanism_multiblocks.client.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -13,27 +13,27 @@ public class WidgetScreen extends Screen
 	}
 
 	@Override
-	public void render(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick)
+	public void extractRenderState(GuiGraphicsExtractor graphics)
 	{
-		super.render(pGuiGraphics, pMouseX, pMouseY, pPartialTick);
+		super.extractRenderState(graphics);
 
-		this.renderForeground(pGuiGraphics, pMouseX, pMouseY, pPartialTick);
+		this.renderForeground(graphics);
 
-		this.renderTooltip(pGuiGraphics, pMouseX, pMouseY, pPartialTick);
+		this.renderTooltip(graphics);
 	}
 
-	protected void renderForeground(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick)
+	protected void renderForeground(GuiGraphicsExtractor pGuiGraphics)
 	{
 
 	}
 
-	protected void renderTooltip(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick)
+	protected void renderTooltip(GuiGraphicsExtractor pGuiGraphics)
 	{
 		for (GuiEventListener widget : this.children())
 		{
 			if (widget instanceof ElementWidget)
 			{
-				((ElementWidget) widget).renderToolTip(pGuiGraphics, pMouseX, pMouseY);
+				((ElementWidget) widget).renderToolTip(pGuiGraphics);
 			}
 
 		}

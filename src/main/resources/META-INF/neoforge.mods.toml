@@ -15,7 +15,6 @@ config="${mod_id}.mixin.common.json"
     displayName="${mod_name}"
     displayURL="${mod_homepage}"
     authors="gisellevonbingen"
-    logoFile="icon.png"
     description='''${mod_description}'''
 
 [[dependencies.${mod_id}]]

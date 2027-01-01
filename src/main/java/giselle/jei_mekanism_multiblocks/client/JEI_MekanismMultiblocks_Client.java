@@ -1,8 +1,11 @@
 package giselle.jei_mekanism_multiblocks.client;
 
+import giselle.jei_mekanism_multiblocks.client.preview.PreviewRenderer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -17,10 +20,19 @@ public class JEI_MekanismMultiblocks_Client
 
 	public static void init()
 	{
+		ModLoadingContext modLoadingContext = ModLoadingContext.get();
+		IEventBus fml_bus = modLoadingContext.getActiveContainer().getEventBus();
+		fml_bus.addListener(JEI_MekanismMultiblocks_Client::registerPreviewRenderer);
+
 		IEventBus forge_bus = NeoForge.EVENT_BUS;
 		forge_bus.register(JEI_MekanismMultiblocks_Client.class);
 
 		SavedData.load();
+	}
+
+	private static void registerPreviewRenderer(RegisterPictureInPictureRenderersEvent event)
+	{
+		event.register(PreviewRenderer.RenderState.class, PreviewRenderer::new);
 	}
 
 	public static void markNeedSave()
@@ -56,7 +68,7 @@ public class JEI_MekanismMultiblocks_Client
 	@SubscribeEvent
 	public static void onMouseButtonPressed(ScreenEvent.MouseButtonPressed.Pre e)
 	{
-		if (e.getButton() == 0)
+		if (e.getMouseButtonEvent().isLeftMouse())
 		{
 			MOUSE_PRESSED = true;
 		}
@@ -66,7 +78,7 @@ public class JEI_MekanismMultiblocks_Client
 	@SubscribeEvent
 	public static void onMouseButtonReleased(ScreenEvent.MouseButtonReleased.Pre e)
 	{
-		if (e.getButton() == 0)
+		if (e.getMouseButtonEvent().isLeftMouse())
 		{
 			MOUSE_RELEASED = true;
 		}
@@ -76,7 +88,7 @@ public class JEI_MekanismMultiblocks_Client
 	@SubscribeEvent
 	public static void onMouseDragged(ScreenEvent.MouseDragged.Pre e)
 	{
-		if (e.getMouseButton() == 0)
+		if (e.getMouseButtonEvent().isLeftMouse())
 		{
 			MOUSE_DRAGGED = true;
 		}

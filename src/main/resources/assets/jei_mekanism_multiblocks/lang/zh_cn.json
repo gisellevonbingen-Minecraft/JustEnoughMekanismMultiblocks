@@ -25,7 +25,6 @@
 	
 	"text.jei_mekanism_multiblocks.result.input_tank": "输入储罐",
 	"text.jei_mekanism_multiblocks.result.output_tank": "输出储罐",
-	"text.jei_mekanism_multiblocks.result.fluid_tank": "流体储罐",
 	"text.jei_mekanism_multiblocks.result.chemical_tank": "化学品储罐",
 	"text.jei_mekanism_multiblocks.result.fuel_tank": "燃料储罐",
 	"text.jei_mekanism_multiblocks.result.water_tank": "水储罐",
@@ -39,6 +38,7 @@
 	"text.jei_mekanism_multiblocks.result.max_water_output": "最大水输出",
 	"text.jei_mekanism_multiblocks.result.boil_rate_with": "‘%s’沸腾速率",
 	"text.jei_mekanism_multiblocks.result.cooling_rate_with": "‘%s’冷却速率",
+	"text.jei_mekanism_multiblocks.result.capacity": "容量",
 	"text.jei_mekanism_multiblocks.result.boil_capacity": "沸腾能力",
 	"text.jei_mekanism_multiblocks.result.energy_capacity": "能量容量",
 	"text.jei_mekanism_multiblocks.result.temp_with": "在‘%s’温度下",

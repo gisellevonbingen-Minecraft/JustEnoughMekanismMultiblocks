@@ -16,7 +16,7 @@ import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelectors;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.util.text.TextUtils;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class ExtraMatrixCategory extends MultiblockCategory<ExtraMatrixCategory.MatrixWidget>
 {
-	public static final RecipeType<ExtraMatrixCategory.MatrixWidget> RECIPE_TYPE = createRecipeType(MekanismExtras.rl("matrix"), MatrixWidget.class);
+	public static final IRecipeType<ExtraMatrixCategory.MatrixWidget> RECIPE_TYPE = createRecipeType(MekanismExtras.rl("matrix"), MatrixWidget.class);
 
 	public ExtraMatrixCategory(IGuiHelper helper)
 	{
@@ -76,7 +76,7 @@ public class ExtraMatrixCategory extends MultiblockCategory<ExtraMatrixCategory.
 		{
 			super.load(tag);
 
-			this.setPortCount(tag.getInt("PortCount"));
+			this.setPortCount(tag.getIntOr("PortCount", 0));
 		}
 
 		@Override

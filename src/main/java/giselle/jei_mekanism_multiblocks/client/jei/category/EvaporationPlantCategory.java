@@ -21,11 +21,10 @@ import mekanism.common.content.evaporation.EvaporationMultiblockData;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
-import mekanism.common.util.text.EnergyDisplay;
 import mekanism.common.util.text.TextUtils;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,7 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class EvaporationPlantCategory extends MultiblockCategory<EvaporationPlantCategory.EvaporationPlantWidget>
 {
-	public static final RecipeType<EvaporationPlantCategory.EvaporationPlantWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("evaporation_plant"), EvaporationPlantWidget.class);
+	public static final IRecipeType<EvaporationPlantCategory.EvaporationPlantWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("evaporation_plant"), EvaporationPlantWidget.class);
 
 	public EvaporationPlantCategory(IGuiHelper helper)
 	{
@@ -115,9 +114,9 @@ public class EvaporationPlantCategory extends MultiblockCategory<EvaporationPlan
 		{
 			super.load(tag);
 
-			this.setUseAdvancedSolarGenerator(tag.getBoolean("UseAdvancedSolarGenerator"));
-			this.setUseFuelwoodHeater(tag.getBoolean("UseFuelwoodHeater"));
-			this.setValveCount(tag.getInt("ValveCount"));
+			this.setUseAdvancedSolarGenerator(tag.getBooleanOr("UseAdvancedSolarGenerator", false));
+			this.setUseFuelwoodHeater(tag.getBooleanOr("UseFuelwoodHeater", false));
+			this.setValveCount(tag.getIntOr("ValveCount", 0));
 		}
 
 		@Override
@@ -332,13 +331,13 @@ public class EvaporationPlantCategory extends MultiblockCategory<EvaporationPlan
 			long plainRequiredEnergy = this.getRequiredHeaterEnergy(HeatAPI.AMBIENT_TEMP);
 			long coldestRequiredEnergy = this.getRequiredHeaterEnergy(HeatAPI.getAmbientTemp(Integer.MIN_VALUE));
 			long hotestRequiredEnergy = this.getRequiredHeaterEnergy(HeatAPI.getAmbientTemp(Integer.MAX_VALUE));
-			ResultWidget requiredEnergyWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.required_heater_usage"), Component.translatable("%s/t", EnergyDisplay.of(plainRequiredEnergy).getTextComponent()));
+			ResultWidget requiredEnergyWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.required_heater_usage"), VolumeTextHelper.formatFEt(plainRequiredEnergy));
 			Component heaterName = new ItemStack(MekanismBlocks.RESISTIVE_HEATER).getHoverName();
 			Component valveName = new ItemStack(MekanismBlocks.THERMAL_EVAPORATION_VALVE).getHoverName();
 			requiredEnergyWidget.setTooltipMessage(//
-					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.plain", Component.translatable("%s %s/t", TextUtils.format(plainRequiredEnergy), Component.translatable(MekanismLang.ENERGY_JOULES_SHORT.getTranslationKey()))), //
-					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.coldest", Component.translatable("%s %s/t", TextUtils.format(coldestRequiredEnergy), Component.translatable(MekanismLang.ENERGY_JOULES_SHORT.getTranslationKey()))), //
-					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.hottest", Component.translatable("%s %s/t", TextUtils.format(hotestRequiredEnergy), Component.translatable(MekanismLang.ENERGY_JOULES_SHORT.getTranslationKey()))), //
+					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.plain", Component.translatable("%s FE/t", TextUtils.format(plainRequiredEnergy))), //
+					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.coldest", Component.translatable("%s FE/t", TextUtils.format(coldestRequiredEnergy))), //
+					Component.translatable("text.jei_mekanism_multiblocks.tooltip.required_heater_usage.hottest", Component.translatable("%s FE/t", TextUtils.format(hotestRequiredEnergy))), //
 					Component.translatable("text.jei_mekanism_multiblocks.tooltip.heater_near_and_1_sink_1", heaterName, valveName), //
 					Component.translatable("text.jei_mekanism_multiblocks.tooltip.heater_near_and_1_sink_2", heaterName, valveName));
 			consumer.accept(requiredEnergyWidget);
@@ -347,16 +346,20 @@ public class EvaporationPlantCategory extends MultiblockCategory<EvaporationPlan
 		public long getRequiredHeaterEnergy(double ambientTemp)
 		{
 			double heat = this.getMaxMultiplierHeat(ambientTemp);
-			return (long) Math.ceil(ResistiveHeaterCategory.getHeatTransferableEnergy(ambientTemp, heat, HeatAPI.DEFAULT_INVERSE_CONDUCTION));
+			return (long) Math.ceil(ResistiveHeaterCategory.getHeatTransferableEnergy(heat, ambientTemp, EvaporationMultiblockData.MAX_MULTIPLIER_TEMP, this.getHeatCapacity(), HeatAPI.DEFAULT_INVERSE_CONDUCTION));
 		}
 
 		public double getMaxMultiplierHeat(double ambientTemp)
 		{
 			int activeSolars = this.isUseAdvancedSolarGenerator() ? 4 : 0;
-			double heatCapacity = this.getDimensionHeight() * MekanismConfig.general.evaporationHeatCapacity.get();
-			double gain = activeSolars * MekanismConfig.general.evaporationSolarMultiplier.get() * heatCapacity;
-			double loss = MekanismConfig.general.evaporationHeatDissipation.get() * Math.sqrt(Math.abs(EvaporationMultiblockData.MAX_MULTIPLIER_TEMP - ambientTemp)) * heatCapacity;
+			double gain = activeSolars * MekanismConfig.general.evaporationSolarMultiplier.get() * this.getHeatCapacity();
+			double loss = MekanismConfig.general.evaporationHeatDissipation.get() * Math.sqrt(Math.abs(EvaporationMultiblockData.MAX_MULTIPLIER_TEMP - ambientTemp)) * this.getHeatCapacity();
 			return loss - gain;
+		}
+
+		public double getHeatCapacity()
+		{
+			return this.getDimensionHeight() * MekanismConfig.general.evaporationHeatCapacity.get();
 		}
 
 		public int getValveCount()

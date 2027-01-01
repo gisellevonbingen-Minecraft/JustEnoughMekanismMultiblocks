@@ -51,8 +51,6 @@
 	
 	"text.jei_mekanism_multiblocks.result.input_tank": "Input Tank",
 	"text.jei_mekanism_multiblocks.result.output_tank": "Output Tank",
-	"text.jei_mekanism_multiblocks.result.fluid_tank": "Fluid Tank",
-	"text.jei_mekanism_multiblocks.result.chemical_tank": "Chemical Tank",
 	"text.jei_mekanism_multiblocks.result.fuel_tank": "Fuel Tank",
 	"text.jei_mekanism_multiblocks.result.water_tank": "Water Tank",
 	"text.jei_mekanism_multiblocks.result.steam_tank": "Steam Tank",
@@ -65,6 +63,7 @@
 	"text.jei_mekanism_multiblocks.result.max_water_output": "Max Water Output",
 	"text.jei_mekanism_multiblocks.result.boil_rate_with": "'%s' Boil Rate",
 	"text.jei_mekanism_multiblocks.result.cooling_rate_with": "'%s' Cooling Rate",
+	"text.jei_mekanism_multiblocks.result.capacity": "Capacity",
 	"text.jei_mekanism_multiblocks.result.boil_capacity": "Boil Capacity",
 	"text.jei_mekanism_multiblocks.result.energy_capacity": "Energy Capacity",
 	"text.jei_mekanism_multiblocks.result.temp_with": "Temp with '%s'",

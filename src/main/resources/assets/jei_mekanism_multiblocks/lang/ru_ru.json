@@ -25,8 +25,6 @@
 	
 	"text.jei_mekanism_multiblocks.result.input_tank": "Вход",
 	"text.jei_mekanism_multiblocks.result.output_tank": "Выход",
-	"text.jei_mekanism_multiblocks.result.fluid_tank": "Ёмкость жидк.",
-	"text.jei_mekanism_multiblocks.result.chemical_tank": "Ёмкость хим.",
 	"text.jei_mekanism_multiblocks.result.fuel_tank": "Ёмкость топл.",
 	"text.jei_mekanism_multiblocks.result.water_tank": "Ёмкость воды",
 	"text.jei_mekanism_multiblocks.result.steam_tank": "Ёмкость пара",
@@ -39,6 +37,7 @@
 	"text.jei_mekanism_multiblocks.result.max_water_output": "Макс. выход воды",
 	"text.jei_mekanism_multiblocks.result.boil_rate_with": "'%s' Скор. кип.",
 	"text.jei_mekanism_multiblocks.result.cooling_rate_with": "'%s' Скор. охлажд.",
+	"text.jei_mekanism_multiblocks.result.capacity": "Емкость",
 	"text.jei_mekanism_multiblocks.result.boil_capacity": "Ёмкость нагрева",
 	"text.jei_mekanism_multiblocks.result.energy_capacity": "Ёмкость энергии",
 	"text.jei_mekanism_multiblocks.result.temp_with": "Темп. '%s'",

@@ -15,7 +15,7 @@ import mekanism.common.MekanismLang;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismBlocks;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class DynamicTankCategory extends MultiblockCategory<DynamicTankCategory.DynamicTankWidget>
 {
-	public static final RecipeType<DynamicTankCategory.DynamicTankWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("dynamic_tank"), DynamicTankWidget.class);
+	public static final IRecipeType<DynamicTankCategory.DynamicTankWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("dynamic_tank"), DynamicTankWidget.class);
 
 	public DynamicTankCategory(IGuiHelper helper)
 	{
@@ -66,7 +66,7 @@ public class DynamicTankCategory extends MultiblockCategory<DynamicTankCategory.
 		{
 			super.load(tag);
 
-			this.setValveCount(tag.getInt("ValveCount"));
+			this.setValveCount(tag.getIntOr("ValveCount", 0));
 		}
 
 		@Override
@@ -151,10 +151,8 @@ public class DynamicTankCategory extends MultiblockCategory<DynamicTankCategory.
 			super.collectResult(consumer);
 
 			int volume = this.getDimensionVolume();
-			long fluidCapacity = volume * MekanismConfig.general.dynamicTankFluidPerTank.get();
-			long chemicalCapacity = volume * MekanismConfig.general.dynamicTankChemicalPerTank.get();
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.fluid_tank"), VolumeTextHelper.formatMB(fluidCapacity)));
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.chemical_tank"), VolumeTextHelper.formatMB(chemicalCapacity)));
+			long capacity = volume * MekanismConfig.general.dynamicTankFluidPerTank.get();
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.capacity"), VolumeTextHelper.formatMB(capacity)));
 		}
 
 		public int getValveCount()

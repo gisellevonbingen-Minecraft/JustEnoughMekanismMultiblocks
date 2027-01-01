@@ -7,8 +7,7 @@ import giselle.jei_mekanism_multiblocks.common.JEI_MekanismMultiblocks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.loading.FMLPaths;
 
 public class SavedData
@@ -18,17 +17,17 @@ public class SavedData
 
 	private static final String TAG_MULTIBLOCKS = "multiblocks";
 
-	public static boolean hasMultiblock(ResourceLocation name)
+	public static boolean hasMultiblock(Identifier name)
 	{
-		return MULTIBLOCKS.contains(name.toString(), Tag.TAG_COMPOUND);
+		return MULTIBLOCKS.contains(name.toString());
 	}
 
-	public static CompoundTag getMultiblock(ResourceLocation name)
+	public static CompoundTag getMultiblock(Identifier name)
 	{
-		return MULTIBLOCKS.getCompound(name.toString());
+		return MULTIBLOCKS.getCompoundOrEmpty(name.toString());
 	}
 
-	public static void setMultiblockData(ResourceLocation name, CompoundTag tag)
+	public static void setMultiblockData(Identifier name, CompoundTag tag)
 	{
 		MULTIBLOCKS.put(name.toString(), tag);
 	}
@@ -40,7 +39,7 @@ public class SavedData
 			if (FILE.exists())
 			{
 				CompoundTag tag = NbtIo.readCompressed(FILE.toPath(), NbtAccounter.unlimitedHeap());
-				MULTIBLOCKS.merge(tag.getCompound(TAG_MULTIBLOCKS));
+				MULTIBLOCKS.merge(tag.getCompoundOrEmpty(TAG_MULTIBLOCKS));
 			}
 
 		}

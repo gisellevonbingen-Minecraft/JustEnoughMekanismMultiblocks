@@ -4,12 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public class CheckBoxWidget extends ButtonWidget
@@ -23,7 +22,7 @@ public class CheckBoxWidget extends ButtonWidget
 		super(pX, pY, pWidth, pHeight, pMessage);
 		this.selectedChangedHandlers = new ArrayList<>();
 		this.selected = pSelected;
-		this.setFGColor(0x404040);
+		this.setLabelTextColor(0x404040);
 		this.shadow = false;
 	}
 
@@ -61,19 +60,13 @@ public class CheckBoxWidget extends ButtonWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
-		RenderSystem.enableDepthTest();
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alpha);
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-
 		int checkerLength = this.height;
-		pGuiGraphics.blit(GuiHelper.WIDGETS_LOCATION, this.getX(), this.getY(), checkerLength, checkerLength, 0.0F + (this.isHoveredOrFocused() ? 10.0F : 0.0F), 16.0F + (this.selected ? 10.0F : 0.0F), 10, 10, 256, 256);
+		pGuiGraphics.blit(GuiPipeline.TEXTURED, GuiHelper.WIDGETS_LOCATION, this.getX(), this.getY(), this.isHighlighted() ? 10.0F : 0.0F, this.selected ? 26.0F : 16.0F, checkerLength, checkerLength, 10, 10, 256, 256, ARGB.white(this.alpha));
 
-		int j = getFGColor();
-		GuiHelper.drawScaledText(pGuiGraphics, this.getMessage(), this.getX() + checkerLength + 1, this.getY(), this.width - checkerLength - 1, j | Mth.ceil(this.alpha * 255.0F) << 24, this.isShadow());
+		int j = getLabelTextColor();
+		GuiHelper.drawScaledText(pGuiGraphics, this.getMessage(), this.getX() + checkerLength + 1, this.getY(), this.width - checkerLength - 1, ARGB.color(Mth.ceil(this.alpha * 255.0F), j), this.isShadow());
 	}
 
 	public boolean isShadow()

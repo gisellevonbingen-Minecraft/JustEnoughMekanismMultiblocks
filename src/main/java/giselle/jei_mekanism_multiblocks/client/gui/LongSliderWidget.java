@@ -39,7 +39,7 @@ public class LongSliderWidget extends SliderWidget
 		}
 		else
 		{
-			return Math.round(Mth.clampedLerp(minValue, maxValue, pRatio));
+			return Math.round(Mth.clampedLerp(pRatio, minValue, maxValue));
 		}
 
 	}

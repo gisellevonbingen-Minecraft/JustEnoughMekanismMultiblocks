@@ -2,7 +2,7 @@ package giselle.jei_mekanism_multiblocks.client.jei;
 
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import giselle.jei_mekanism_multiblocks.client.gui.ListWidget;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
 public class ListLineWidget extends ListWidget
@@ -16,24 +16,24 @@ public class ListLineWidget extends ListWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
 		if (this.drawBG)
 		{
 			GuiHelper.fillRectagle(pGuiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.bgColor);
 		}
 
-		super.renderWidget(pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
+		super.extractWidgetRenderState(pGuiGraphics);
 	}
 
 	@Override
-	protected void onRenderItemBackground(AbstractWidget widget, GuiGraphics pGuiGraphics, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemBackground(AbstractWidget widget, GuiGraphicsExtractor pGuiGraphics)
 	{
-		super.onRenderItemBackground(widget, pGuiGraphics, childMouseX, childMouseY, pPartialTicks);
+		super.onRenderItemBackground(widget, pGuiGraphics);
 
-		if (widget.visible)
+		if (widget.isVisible())
 		{
-			GuiHelper.fillRectagleBlack(pGuiGraphics, -this.getItemsLeft(), widget.getY() + widget.getHeight(), this.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pGuiGraphics, this.getX(), widget.getY() + widget.getHeight(), this.getWidth(), 1);
 		}
 
 	}

@@ -202,7 +202,7 @@ public final class PreviewSelectors
 
 	public static PreviewSelector innerPlane(ToIntFunction<IPreviewBuilder> yFunction)
 	{
-		return innerCube(yFunction, builder -> 1);
+		return innerCube(yFunction, _ -> 1);
 	}
 
 	public static PreviewSelector innerCube(ToIntFunction<IPreviewBuilder> yFunction, ToIntFunction<IPreviewBuilder> heightFunction)

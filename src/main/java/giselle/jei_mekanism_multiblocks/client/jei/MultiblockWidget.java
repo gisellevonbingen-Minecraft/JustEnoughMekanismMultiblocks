@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import giselle.jei_mekanism_multiblocks.client.IRecipeLogicStateListener;
 import giselle.jei_mekanism_multiblocks.client.JEI_MekanismMultiblocks_Client;
@@ -22,11 +24,12 @@ import giselle.jei_mekanism_multiblocks.client.preview.IPreviewBuilder;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewBuilder;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewLevel;
 import mekanism.common.config.MekanismConfig;
-import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -52,7 +55,6 @@ public abstract class MultiblockWidget extends ElementWidget
 	protected CheckBoxWidget useGlassCheckBox;
 
 	private TemperatureUnit lastTempUnit;
-	private EnergyUnit lastEnergyUnit;
 	private boolean needNotifyStateChange;
 
 	public MultiblockWidget()
@@ -60,13 +62,13 @@ public abstract class MultiblockWidget extends ElementWidget
 		super(0, 0, 0, 0);
 
 		LabelWidget specsLabel = this.addChild(new LabelWidget(00, 00, 40, 10, Component.translatable("text.jei_mekanism_multiblocks.specs"), TextAlignment.LEFT));
-		specsLabel.setFGColor(0x404040);
+		specsLabel.setLabelTextColor(0x404040);
 		specsLabel.setShadow(false);
 		this.addChild(this.configsList = new ListWidget(00, 10, 100, 110, 10));
 		this.configsList.setItemsPadding(2);
 		this.configsList.setItemOffset(2);
 		ButtonWidget previewButton = this.addChild(this.previewButton = new ButtonWidget(40, 0, 58, 9, Component.translatable("text.jei_mekanism_multiblocks.preview")));
-		previewButton.visible = this.canCreatePreview();
+		previewButton.setVisible(this.canCreatePreview());
 		previewButton.addPressHandler(this::onPreviewButtonPress);
 
 		this.addChild(this.costsButton = new TabButtonWidget(99, 0, 41, 10, Component.translatable("text.jei_mekanism_multiblocks.costs")));
@@ -102,7 +104,7 @@ public abstract class MultiblockWidget extends ElementWidget
 	private void onPreviewButtonPress(ButtonWidget button)
 	{
 		PreviewLevel level = this.createPreview();
-		Minecraft.getInstance().pushGuiLayer(new PreviewScreen(this.previewButton.getMessage(), level));
+		Minecraft.getInstance().gui.pushScreenLayer(new PreviewScreen(this.previewButton.getMessage(), level));
 	}
 
 	public PreviewLevel createPreview()
@@ -133,8 +135,8 @@ public abstract class MultiblockWidget extends ElementWidget
 		boolean results = !costs;
 		this.costsButton.setSelected(costs);
 		this.resultsButton.setSelected(results);
-		this.costsList.visible = costs;
-		this.resultsList.visible = results;
+		this.costsList.setVisible(costs);
+		this.resultsList.setVisible(results);
 	}
 
 	public void showCostPanel()
@@ -174,22 +176,22 @@ public abstract class MultiblockWidget extends ElementWidget
 	{
 		if (this.isUseDimensionWidget(this.widthWidget))
 		{
-			this.setDimensionWidth(tag.getInt("Width"));
+			this.setDimensionWidth(tag.getIntOr("Width", 0));
 		}
 
 		if (this.isUseDimensionWidget(this.lengthWidget))
 		{
-			this.setDimensionLength(tag.getInt("Length"));
+			this.setDimensionLength(tag.getIntOr("Length", 0));
 		}
 
 		if (this.isUseDimensionWidget(this.heightWidget))
 		{
-			this.setDimensionHeight(tag.getInt("Height"));
+			this.setDimensionHeight(tag.getIntOr("Height", 0));
 		}
 
 		if (this.getGlassBlock() != null)
 		{
-			this.setUseGlass(tag.getBoolean("UseGlass"));
+			this.setUseGlass(tag.getBooleanOr("UseGlass", false));
 		}
 
 	}
@@ -312,21 +314,23 @@ public abstract class MultiblockWidget extends ElementWidget
 
 	public void updateInput(double pMouseX, double pMouseY)
 	{
+		MouseButtonEvent event = new MouseButtonEvent(pMouseX, pMouseY, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+
 		if (JEI_MekanismMultiblocks_Client.MOUSE_PRESSED)
 		{
 			this.pInputMouseX = pMouseX;
 			this.pInputMouseY = pMouseY;
-			this.mouseClicked(pMouseX, pMouseY, 0);
+			this.mouseClicked(event, false);
 		}
 
 		if (JEI_MekanismMultiblocks_Client.MOUSE_RELEASED)
 		{
-			this.mouseReleased(pMouseX, pMouseY, 0);
+			this.mouseReleased(event);
 		}
 
 		if (JEI_MekanismMultiblocks_Client.MOUSE_DRAGGED)
 		{
-			this.mouseDragged(pMouseX, pMouseY, 0, pMouseX - this.pInputMouseX, pMouseY - this.pInputMouseY);
+			this.mouseDragged(event, pMouseX - this.pInputMouseX, pMouseY - this.pInputMouseY);
 		}
 
 		double scrolled = JEI_MekanismMultiblocks_Client.MOUSE_SCROLLED;
@@ -339,28 +343,27 @@ public abstract class MultiblockWidget extends ElementWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
 		int x = this.getX();
 		int y = this.getY();
-		int costListY = this.configsList.getY();
-		int lineTop = y + costListY;
+		int lineTop = this.configsList.getY();
 		GuiHelper.fillRectagleBlack(pGuiGraphics, x, lineTop, this.configsList.getWidth(), 1);
 
 		if (!this.costsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pGuiGraphics, x + this.costsButton.getX(), lineTop, this.costsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pGuiGraphics, this.costsButton.getX(), lineTop, this.costsButton.getWidth(), 1);
 		}
 
 		if (!this.resultsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pGuiGraphics, x + this.resultsButton.getX(), lineTop, this.resultsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pGuiGraphics, this.resultsButton.getX(), lineTop, this.resultsButton.getWidth(), 1);
 		}
 
-		GuiHelper.fillRectagleBlack(pGuiGraphics, x, y + costListY, 1, this.height - costListY);
+		GuiHelper.fillRectagleBlack(pGuiGraphics, x, lineTop, 1, y + this.height - lineTop);
 		GuiHelper.fillRectagleBlack(pGuiGraphics, x, y + this.height - 1, this.width, 1);
 
-		super.renderWidget(pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
+		super.extractWidgetRenderState(pGuiGraphics);
 
 		this.checkUnitChanged();
 
@@ -377,19 +380,11 @@ public abstract class MultiblockWidget extends ElementWidget
 
 	private void checkUnitChanged()
 	{
-		TemperatureUnit tempUnit = MekanismConfig.common.tempUnit.get();
+		TemperatureUnit tempUnit = MekanismConfig.local.tempUnit.get();
 
 		if (this.lastTempUnit == null || this.lastTempUnit != tempUnit)
 		{
 			this.lastTempUnit = tempUnit;
-			this.markNeedUpdate();
-		}
-
-		EnergyUnit energyUnit = EnergyUnit.getConfigured();
-
-		if (this.lastEnergyUnit == null || this.lastEnergyUnit != energyUnit)
-		{
-			this.lastEnergyUnit = energyUnit;
 			this.markNeedUpdate();
 		}
 
@@ -421,7 +416,7 @@ public abstract class MultiblockWidget extends ElementWidget
 	{
 		Minecraft minecraft = Minecraft.getInstance();
 
-		if (minecraft.screen instanceof IRecipeLogicStateListener listener)
+		if (minecraft.gui.screen() instanceof IRecipeLogicStateListener listener)
 		{
 			listener.jei_mekanism_multiblocks$onStateChange();
 		}

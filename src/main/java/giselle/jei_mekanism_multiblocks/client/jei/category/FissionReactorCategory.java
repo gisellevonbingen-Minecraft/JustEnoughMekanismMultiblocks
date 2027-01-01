@@ -21,12 +21,13 @@ import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelector;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelectors;
 import giselle.jei_mekanism_multiblocks.common.util.DurationTextHelper;
 import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.datamaps.IMekanismDataMapTypes;
 import mekanism.api.datamaps.chemical.attribute.CooledCoolant;
 import mekanism.api.datamaps.chemical.attribute.IChemicalCoolant;
 import mekanism.api.heat.HeatAPI;
 import mekanism.api.math.MathUtils;
-import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.util.EnumUtils;
 import mekanism.common.util.HeatUtils;
 import mekanism.common.util.MekanismUtils;
@@ -37,12 +38,13 @@ import mekanism.generators.common.config.MekanismGeneratorsConfig;
 import mekanism.generators.common.content.fission.FissionReactorMultiblockData;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -54,7 +56,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class FissionReactorCategory extends MultiblockCategory<FissionReactorCategory.FissionReactorCategoryWidget>
 {
-	public static final RecipeType<FissionReactorCategory.FissionReactorCategoryWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("fission_reactor"), FissionReactorCategoryWidget.class);
+	public static final IRecipeType<FissionReactorCategory.FissionReactorCategoryWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("fission_reactor"), FissionReactorCategoryWidget.class);
 
 	public FissionReactorCategory(IGuiHelper helper)
 	{
@@ -144,20 +146,20 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 		@Override
 		public void load(CompoundTag tag)
 		{
-			this.setAdvanced(tag.getBoolean("Advanced"));
+			this.setAdvanced(tag.getBooleanOr("Advanced", false));
 
 			if (tag.contains("AdvancedLayout"))
 			{
-				this.advancedLayout.load(tag.getCompound("AdvancedLayout"));
+				this.advancedLayout.load(tag.getCompoundOrEmpty("AdvancedLayout"));
 			}
 
 			this.setAdvancedLayout(this.advancedLayout);
 
 			super.load(tag);
 
-			this.setPortCount(tag.getInt("PortCount"));
-			this.setLogicAdapterCount(tag.getInt("LogicAdapterCount"));
-			this.setBurnRate(tag.getLong("BurnRate"));
+			this.setPortCount(tag.getIntOr("PortCount", 0));
+			this.setLogicAdapterCount(tag.getIntOr("LogicAdapterCount", 0));
+			this.setBurnRate(tag.getLongOr("BurnRate", 0L));
 		}
 
 		@Override
@@ -202,7 +204,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 		protected void onLayoutButtonClick(ButtonWidget button)
 		{
 			Minecraft minecraft = Minecraft.getInstance();
-			minecraft.pushGuiLayer(new FissionLayoutScreen(Component.empty(), this));
+			minecraft.gui.pushScreenLayer(new FissionLayoutScreen(Component.empty(), this));
 		}
 
 		@Override
@@ -335,7 +337,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 			super.fillPreview(builder);
 
 			Layout layout = this.getCurrentLayout();
-			PreviewSelector fuelAssemblies = context ->
+			PreviewSelector fuelAssemblies = _ ->
 			{
 				List<BlockPos> positions = new ArrayList<>();
 
@@ -356,7 +358,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 				return positions;
 			};
-			PreviewSelector controlRods = context ->
+			PreviewSelector controlRods = _ ->
 			{
 				List<BlockPos> positions = new ArrayList<>();
 
@@ -442,13 +444,14 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 		public static @Nullable CooledCoolant getCooledCoolant()
 		{
-			return MekanismChemicals.SODIUM.getData(IMekanismDataMapTypes.INSTANCE.cooledChemicalCoolant());
+			RegistryAccess registryAccess = Minecraft.getInstance().level.registryAccess();
+			return registryAccess.holderOrThrow(ChemicalIds.SODIUM).getData(IMekanismDataMapTypes.INSTANCE.cooledChemicalCoolant());
 		}
 
 		public void createStableTempWidgets(Consumer<AbstractWidget> consumer)
 		{
 			this.createStableTempWidget(consumer, new FluidStack(Fluids.WATER, 1).getHoverName(), WATER_CONDUCTIVITY, HeatUtils.getWaterThermalEnthalpy() / HeatUtils.getSteamEnergyEfficiency());
-			this.createStableTempWidget(consumer, MekanismChemicals.SODIUM.getTextComponent(), getCooledCoolant());
+			this.createStableTempWidget(consumer, Chemical.getTranslatedName(ChemicalIds.SODIUM), getCooledCoolant());
 		}
 
 		public void createStableTempWidget(Consumer<AbstractWidget> consumer, Component with, IChemicalCoolant coolant)
@@ -467,14 +470,14 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 			if (Double.isInfinite(stableTemp))
 			{
 				warning = true;
-				tempWidget.getValueLabel().setFGColor(0xFF0000);
+				tempWidget.getValueLabel().setLabelTextColor(0xFF0000);
 			}
 			else if (stableTemp >= FissionReactorMultiblockData.MIN_DAMAGE_TEMPERATURE)
 			{
 				warning = true;
 				double ratio = Mth.inverseLerp(stableTemp, FissionReactorMultiblockData.MIN_DAMAGE_TEMPERATURE, FissionReactorMultiblockData.MAX_DAMAGE_TEMPERATURE);
-				int g = (int) Mth.clampedLerp(255, 0, ratio);
-				tempWidget.getValueLabel().setFGColor(0xFF0000 + g * 256);
+				int g = (int) Mth.clampedLerp(ratio, 255, 0);
+				tempWidget.getValueLabel().setLabelTextColor(0xFF0000 + g * 256);
 			}
 
 			long toBurn = this.getBurnRate();
@@ -636,9 +639,9 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 		public void setAdvancedLayout(Layout layout)
 		{
 			this.advancedLayout = layout.clone();
-			this.advancedLayout.setWidth(Mth.clamp(this.advancedLayout.getWidth(), this.getDimensionWidthMin(), this.getDimensionWidthMax()));
-			this.advancedLayout.setLength(Mth.clamp(this.advancedLayout.getLength(), this.getDimensionLengthMin(), this.getDimensionLengthMax()));
-			this.advancedLayout.setHeight(Mth.clamp(this.advancedLayout.getHeight(), this.getDimensionHeightMin(), this.getDimensionHeightMax()));
+			this.advancedLayout.setWidth(Math.clamp(this.advancedLayout.getWidth(), this.getDimensionWidthMin(), this.getDimensionWidthMax()));
+			this.advancedLayout.setLength(Math.clamp(this.advancedLayout.getLength(), this.getDimensionLengthMin(), this.getDimensionLengthMax()));
+			this.advancedLayout.setHeight(Math.clamp(this.advancedLayout.getHeight(), this.getDimensionHeightMin(), this.getDimensionHeightMax()));
 
 			if (this.isAdvanced())
 			{
@@ -848,7 +851,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 			{
 				if (this.canPillar(x, z))
 				{
-					return Mth.clamp(this.pillars[z][x], 0, this.getPillarMax());
+					return Math.clamp(this.pillars[z][x], 0, this.getPillarMax());
 				}
 
 				return 0;
@@ -858,7 +861,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 			{
 				if (this.canPillar(x, z))
 				{
-					this.pillars[z][x] = Mth.clamp(pillar, 0, this.getPillarMax());
+					this.pillars[z][x] = Math.clamp(pillar, 0, this.getPillarMax());
 				}
 
 			}
@@ -897,13 +900,18 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 			public void load(CompoundTag tag)
 			{
-				this.width = tag.getInt("width");
-				this.length = tag.getInt("length");
-				this.height = tag.getInt("height");
-				int[] pillars = tag.getIntArray("pillars");
-				int pillarsWidth = Math.min(tag.getInt("pillarsWidth"), this.widthMax);
-				int pillarsLength = Math.min(tag.getInt("pillarsLength"), this.lengthMax);
+				this.width = tag.getIntOr("width", 0);
+				this.length = tag.getIntOr("length", 0);
+				this.height = tag.getIntOr("height", 0);
+				int[] pillars = tag.getIntArray("pillars").orElse(null);
+				int pillarsWidth = Math.min(tag.getIntOr("pillarsWidth", 0), this.widthMax);
+				int pillarsLength = Math.min(tag.getIntOr("pillarsLength", 0), this.lengthMax);
 				this.clearPillars();
+
+				if (pillars == null)
+				{
+					return;
+				}
 
 				for (int z = 0; z < pillarsLength; z++)
 				{
@@ -978,7 +986,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 			public void setWidth(int width)
 			{
-				this.width = Mth.clamp(width, this.widthMin, this.widthMax);
+				this.width = Math.clamp(width, this.widthMin, this.widthMax);
 			}
 
 			public int getLength()
@@ -988,7 +996,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 			public void setLength(int length)
 			{
-				this.length = Mth.clamp(length, this.lengthMin, this.lengthMax);
+				this.length = Math.clamp(length, this.lengthMin, this.lengthMax);
 			}
 
 			public int getHeight()
@@ -998,7 +1006,7 @@ public class FissionReactorCategory extends MultiblockCategory<FissionReactorCat
 
 			public void setHeight(int height)
 			{
-				this.height = Mth.clamp(height, this.heightMin, this.heightMax);
+				this.height = Math.clamp(height, this.heightMin, this.heightMax);
 				this.pillarMax = this.height - 3;
 			}
 

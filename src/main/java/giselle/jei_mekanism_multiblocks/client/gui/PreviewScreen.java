@@ -1,23 +1,20 @@
 package giselle.jei_mekanism_multiblocks.client.gui;
 
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL11;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewLevel;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewMesh;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import giselle.jei_mekanism_multiblocks.client.preview.PreviewRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,8 +34,6 @@ public class PreviewScreen extends WidgetScreen
 	private float scale;
 	private float rotationY;
 	private float rotationX;
-	private float translationX;
-	private float translationY;
 	private BlockHitResult hit;
 
 	public PreviewScreen(Component title, PreviewLevel level)
@@ -98,8 +93,6 @@ public class PreviewScreen extends WidgetScreen
 		float scaleByHeight = this.resetButton.getY() / (float) Math.sqrt(dimension.distSqr(BlockPos.ZERO));
 		float scaleByWidth = this.width / (float) Math.sqrt(dimension.distSqr(BlockPos.ZERO.above(dimension.getY())));
 		this.scale = Math.min(scaleByHeight, scaleByWidth);
-		this.translationX = 0;
-		this.translationY = (this.height - this.resetButton.getY()) / 2;
 		this.rotationY = -22.5F;
 		this.rotationX = 22.5F;
 		this.renderHeightSilder.getSlider().setValue(this.renderHeightSilder.getSlider().getMaxValue());
@@ -120,97 +113,93 @@ public class PreviewScreen extends WidgetScreen
 	}
 
 	@Override
-	public void renderForeground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	public void renderForeground(GuiGraphicsExtractor guiGraphics)
 	{
-		super.renderForeground(guiGraphics, mouseX, mouseY, partialTick);
+		super.renderForeground(guiGraphics);
+
+		this.hit = null;
+		int previewHeight = this.resetButton.getY();
+		if (this.width <= 0 || previewHeight <= 0 || !Float.isFinite(this.scale) || this.scale <= 0.0F)
+		{
+			return;
+		}
 
 		Vec3i dimension = this.level.getDimension();
-		RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+		Matrix4fc transform = new Matrix4f().scale(this.scale, -this.scale, -this.scale).rotateX((float) Math.toRadians(this.rotationX)).rotateY((float) Math.toRadians(this.rotationY)).translate(-dimension.getX() * 0.5F, -dimension.getY() * 0.5F, -dimension.getZ() * 0.5F);
+		guiGraphics.submitPictureInPictureRenderState(new PreviewRenderer.RenderState(this.mesh, transform, this.width, previewHeight));
 
-		PoseStack pose = guiGraphics.pose();
-		pose.pushPose();
-		pose.translate(this.translationX, -this.translationY, 0.0F);
-		pose.translate(this.width * 0.5F, this.height * 0.5F, 0.0F);
-		pose.scale(this.scale, -this.scale, this.scale);
-		pose.mulPose(Axis.XP.rotationDegrees(this.rotationX));
-		pose.mulPose(Axis.YP.rotationDegrees(this.rotationY));
-		pose.translate(-dimension.getX() * 0.5F, -dimension.getY() * 0.5F, -dimension.getZ() * 0.5F);
-
-		this.hit = this.pickBlock(pose, mouseX, mouseY);
-
-		this.mesh.render(pose, this.minecraft.getBlockRenderer());
-		pose.popPose();
+		int mouseX = guiGraphics.mouseX();
+		int mouseY = guiGraphics.mouseY();
+		if (mouseX >= 0 && mouseX < this.width && mouseY >= 0 && mouseY < previewHeight)
+		{
+			this.hit = this.pickBlock(transform, mouseX, mouseY, previewHeight);
+		}
 	}
 
 	@Override
-	protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	protected void renderTooltip(GuiGraphicsExtractor guiGraphics)
 	{
-		super.renderTooltip(guiGraphics, mouseX, mouseY, partialTick);
+		super.renderTooltip(guiGraphics);
 
 		if (this.hit != null && this.hit.getType() == HitResult.Type.BLOCK)
 		{
 			BlockPos pos = this.hit.getBlockPos();
 			BlockState state = this.level.getBlockState(pos);
-			guiGraphics.renderTooltip(this.font, new ItemStack(state.getBlock()), mouseX, mouseY);
+			guiGraphics.setTooltipForNextFrame(this.font, new ItemStack(state.getBlock()), guiGraphics.mouseX(), guiGraphics.mouseY());
 		}
 
 	}
 
-	private BlockHitResult pickBlock(PoseStack pose, int mouseX, int mouseY)
+	private BlockHitResult pickBlock(Matrix4fc transform, int mouseX, int mouseY, int previewHeight)
 	{
-		Matrix4f inverse = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(pose.last().pose()).invert();
-		float x = 2.0F * mouseX / this.width - 1.0F;
-		float y = 1.0F - 2.0F * mouseY / this.height;
-		Vec3 from = unproject(inverse, x, y, -1.0F);
-		Vec3 to = unproject(inverse, x, y, 1.0F);
-		return this.level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
-	}
-
-	private static Vec3 unproject(Matrix4f inverse, float x, float y, float z)
-	{
-		Vector4f point = new Vector4f(x, y, z, 1.0F).mul(inverse);
-		return new Vec3(point.x() / point.w(), point.y() / point.w(), point.z() / point.w());
+		Matrix4f inverse = transform.invert(new Matrix4f());
+		float x = mouseX - this.width * 0.5F;
+		float y = mouseY - previewHeight * 0.5F;
+		Vector3f from = inverse.transformPosition(x, y, -previewHeight, new Vector3f());
+		Vector3f to = inverse.transformPosition(x, y, previewHeight, new Vector3f());
+		return this.level.clip(new ClipContext(new Vec3(from.x, from.y, from.z), new Vec3(to.x, to.y, to.z), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
 	}
 
 	@Override
-	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY)
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY)
 	{
-		if (super.mouseDragged(mouseX, mouseY, button, dragX, dragY))
+		if (super.mouseDragged(event, dragX, dragY))
 		{
 			return true;
 		}
 
-		if (button == 0)
+		if (event.isLeftMouse())
 		{
-			this.rotationX = Mth.clamp(this.rotationX + (float) dragY, 0.0F, 90.0F);
+			this.rotationX = Math.clamp(this.rotationX + (float) dragY, 0.0F, 90.0F);
 			this.rotationY += (float) dragX;
+			return true;
 		}
 
 		return false;
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers)
+	public boolean keyPressed(KeyEvent event)
 	{
-		if (keyCode == GLFW.GLFW_KEY_R)
+		if (event.key() == InputConstants.KEY_R)
 		{
 			this.resetView();
 			return true;
 		}
-		else if (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_DOWN)
+		else if (event.isLeft() || event.isDown())
 		{
-			int delta = Screen.hasShiftDown() ? SliderWithButtons.SHIFT_DELTA : SliderWithButtons.NORMAL_DELTA;
+			int delta = event.hasShiftDown() ? SliderWithButtons.SHIFT_DELTA : SliderWithButtons.NORMAL_DELTA;
 			this.renderHeightSilder.getSlider().setValue(this.renderHeightSilder.getSlider().getValue() - delta);
 			return true;
 		}
-		else if (keyCode == GLFW.GLFW_KEY_RIGHT || keyCode == GLFW.GLFW_KEY_UP)
+		else if (event.isRight() || event.isUp())
 		{
-			int delta = Screen.hasShiftDown() ? SliderWithButtons.SHIFT_DELTA : SliderWithButtons.NORMAL_DELTA;
+			int delta = event.hasShiftDown() ? SliderWithButtons.SHIFT_DELTA : SliderWithButtons.NORMAL_DELTA;
 			this.renderHeightSilder.getSlider().setValue(this.renderHeightSilder.getSlider().getValue() + delta);
 			return true;
 		}
 
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 }

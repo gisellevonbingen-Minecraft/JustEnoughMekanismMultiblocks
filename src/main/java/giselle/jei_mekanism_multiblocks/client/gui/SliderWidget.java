@@ -3,17 +3,18 @@ package giselle.jei_mekanism_multiblocks.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import it.unimi.dsi.fastutil.doubles.DoubleConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 
 public class SliderWidget extends ElementWidget
 {
@@ -30,7 +31,7 @@ public class SliderWidget extends ElementWidget
 	{
 		super(pX, pY, pWidth, pHeight, pMessage);
 		this.ratioChangeHandlers = new ArrayList<>();
-		this.ratio = Mth.clamp(pRatio, 0.0D, 1.0D);
+		this.ratio = Math.clamp(pRatio, 0.0D, 1.0D);
 		this.horizontal = true;
 	}
 
@@ -46,12 +47,8 @@ public class SliderWidget extends ElementWidget
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
+	protected void extractWidgetRenderState(GuiGraphicsExtractor pGuiGraphics)
 	{
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alpha);
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.enableDepthTest();
 		GuiHelper.blitButton(pGuiGraphics, this.getX(), this.getY(), this.width, this.height, false, false);
 
 		if (this.active)
@@ -76,14 +73,10 @@ public class SliderWidget extends ElementWidget
 				cursorHeight = 8;
 			}
 
-			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-			RenderSystem.enableBlend();
-			RenderSystem.defaultBlendFunc();
-			RenderSystem.enableDepthTest();
-			GuiHelper.blitButton(pGuiGraphics, cursorX, cursorY, cursorWidth, cursorHeight, true, this.isHoveredOrFocused());
+			GuiHelper.blitButton(pGuiGraphics, cursorX, cursorY, cursorWidth, cursorHeight, true, this.isHighlighted());
 		}
 
-		int j = this.getFGColor();
+		int j = this.getLabelTextColor();
 		int lineHeight = Minecraft.getInstance().font.lineHeight;
 		GuiHelper.drawScaledText(pGuiGraphics, this.getMessage(), this.getX() + 2, this.getY() + 1 + (this.height - lineHeight) / 2, this.width - 4, j, true, TextAlignment.CENTER);
 	}
@@ -111,24 +104,24 @@ public class SliderWidget extends ElementWidget
 	}
 
 	@Override
-	public void onClick(double pMouseX, double pMouseY)
+	public void onClick(MouseButtonEvent pEvent, boolean pDoubleClick)
 	{
-		this.setRatioFromMouse(pMouseX, pMouseY);
+		this.setRatioFromMouse(pEvent.x(), pEvent.y());
 	}
 
 	@Override
-	protected void onDrag(double pMouseX, double pMouseY, double pDragX, double pDragY)
+	protected void onDrag(MouseButtonEvent pEvent, double pDragX, double pDragY)
 	{
-		this.setRatioFromMouse(pMouseX, pMouseY);
-		super.onDrag(pMouseX, pMouseY, pDragX, pDragY);
+		this.setRatioFromMouse(pEvent.x(), pEvent.y());
+		super.onDrag(pEvent, pDragX, pDragY);
 	}
 
 	@Override
-	public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers)
+	public boolean keyPressed(KeyEvent pEvent)
 	{
-		boolean flag = pKeyCode == 263;
+		boolean flag = pEvent.key() == InputConstants.KEY_LEFT;
 
-		if (flag || pKeyCode == 262)
+		if (flag || pEvent.key() == InputConstants.KEY_RIGHT)
 		{
 			float f = flag ? -1.0F : 1.0F;
 			this.setRatio(this.ratio + f / (this.width - 8));
@@ -144,7 +137,7 @@ public class SliderWidget extends ElementWidget
 
 	public void setRatio(double pRatio)
 	{
-		pRatio = Mth.clamp(pRatio, 0.0D, 1.0D);
+		pRatio = Math.clamp(pRatio, 0.0D, 1.0D);
 
 		if (this.getRatio() != pRatio)
 		{
@@ -191,9 +184,9 @@ public class SliderWidget extends ElementWidget
 	}
 
 	@Override
-	public void onRelease(double pMouseX, double pMouseY)
+	public void onRelease(MouseButtonEvent pEvent)
 	{
-		super.onRelease(pMouseX, pMouseY);
+		super.onRelease(pEvent);
 
 		this.playDownSound();
 	}

@@ -4,9 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
-import com.folumo.mekanism_lasers.common.registry.BlockRegistry;
-import com.folumo.mekanism_lasers.common.tier.LaserTier;
-
 import giselle.jei_mekanism_multiblocks.client.gui.ButtonWidget;
 import giselle.jei_mekanism_multiblocks.client.gui.EnergyEnterScreen;
 import giselle.jei_mekanism_multiblocks.client.gui.IntSliderWithButtons;
@@ -15,14 +12,12 @@ import giselle.jei_mekanism_multiblocks.client.jei.MultiblockWidget;
 import giselle.jei_mekanism_multiblocks.client.jei.ResultWidget;
 import giselle.jei_mekanism_multiblocks.common.JEI_MekanismMultiblocks;
 import giselle.jei_mekanism_multiblocks.common.util.DurationTextHelper;
+import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
 import mekanism.common.Mekanism;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.util.UnitDisplayUtils;
-import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
-import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,7 +28,7 @@ import net.minecraft.world.level.block.Block;
 
 public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidget>
 {
-	public static final RecipeType<LasersCategory.LaserWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("lasers"), LaserWidget.class);
+	public static final IRecipeType<LasersCategory.LaserWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("lasers"), LaserWidget.class);
 
 	public LasersCategory(IGuiHelper helper)
 	{
@@ -49,14 +44,14 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 
 		if (JEI_MekanismMultiblocks.MekanismLasersLoaded)
 		{
-			consumer.accept(new ItemStack(BlockRegistry.BASIC_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.BASIC_TOGGLEABLE_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ADVANCED_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ADVANCED_TOGGLEABLE_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ELITE_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ELITE_TOGGLEABLE_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ULTIMATE_LASER));
-			consumer.accept(new ItemStack(BlockRegistry.ULTIMATE_TOGGLEABLE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.BASIC_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.BASIC_TOGGLEABLE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ADVANCED_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ADVANCED_TOGGLEABLE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ELITE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ELITE_TOGGLEABLE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ULTIMATE_LASER));
+			// consumer.accept(new ItemStack(BlockRegistry.ULTIMATE_TOGGLEABLE_LASER));
 		}
 
 	}
@@ -66,7 +61,7 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 		protected ButtonWidget enterButton;
 		protected Map<Block, IntSliderWithButtons> laserWidgets;
 		protected Map<Block, Long> laserUsages;
-		private double targetEnergy;
+		private long targetEnergy;
 
 		@Override
 		protected boolean isUseDimensionWidget(IntSliderWithButtons widget)
@@ -90,10 +85,10 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 
 			if (JEI_MekanismMultiblocks.MekanismLasersLoaded)
 			{
-				this.createLaserConfig(consumer, BlockRegistry.BASIC_LASER.get(), LaserTier.BASIC.getEnergyUsage().getAsLong());
-				this.createLaserConfig(consumer, BlockRegistry.ADVANCED_LASER.get(), LaserTier.ADVANCED.getEnergyUsage().getAsLong());
-				this.createLaserConfig(consumer, BlockRegistry.ELITE_LASER.get(), LaserTier.ELITE.getEnergyUsage().getAsLong());
-				this.createLaserConfig(consumer, BlockRegistry.ULTIMATE_LASER.get(), LaserTier.ULTIMATE.getEnergyUsage().getAsLong());
+				// this.createLaserConfig(consumer, BlockRegistry.BASIC_LASER.get(), LaserTier.BASIC.getEnergyUsage().getAsLong());
+				// this.createLaserConfig(consumer, BlockRegistry.ADVANCED_LASER.get(), LaserTier.ADVANCED.getEnergyUsage().getAsLong());
+				// this.createLaserConfig(consumer, BlockRegistry.ELITE_LASER.get(), LaserTier.ELITE.getEnergyUsage().getAsLong());
+				// this.createLaserConfig(consumer, BlockRegistry.ULTIMATE_LASER.get(), LaserTier.ULTIMATE.getEnergyUsage().getAsLong());
 			}
 			else
 			{
@@ -122,12 +117,12 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 
 		private void onEnterButtonPress(ButtonWidget button)
 		{
-			EnergyEnterScreen screen = new EnergyEnterScreen(this.enterButton.getMessage(), jules ->
+			EnergyEnterScreen screen = new EnergyEnterScreen(this.enterButton.getMessage(), energy ->
 			{
-				this.setTargetEnergy(jules);
+				this.setTargetEnergy(energy);
 			});
-			screen.setJules(this.getTargetEnergy());
-			Minecraft.getInstance().pushGuiLayer(screen);
+			screen.setEnergy(this.getTargetEnergy());
+			Minecraft.getInstance().gui.pushScreenLayer(screen);
 		}
 
 		@Override
@@ -135,14 +130,14 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 		{
 			super.load(tag);
 
-			CompoundTag laserCounts = tag.getCompound("LaserCounts");
+			CompoundTag laserCounts = tag.getCompoundOrEmpty("LaserCounts");
 
 			for (Block block : this.laserWidgets.keySet())
 			{
-				this.setLaserCount(block, laserCounts.getInt(String.valueOf(BuiltInRegistries.BLOCK.getKey(block))));
+				this.setLaserCount(block, laserCounts.getIntOr(String.valueOf(BuiltInRegistries.BLOCK.getKey(block)), 0));
 			}
 
-			this.setTargetEnergy(tag.getDouble("TargetEnergy"));
+			this.setTargetEnergy(tag.getLongOr("TargetEnergy", 0L));
 		}
 
 		@Override
@@ -201,9 +196,8 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 				ept += this.laserUsages.get(block) * laserCount;
 			}
 
-			EnergyUnit displayUnit = EnergyUnit.getConfigured();
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.specs.target_energy"), UnitDisplayUtils.getDisplayShort(this.targetEnergy / displayUnit.getConversion(), displayUnit)));
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_rate"), Component.translatable("%s/t", EnergyDisplay.of(ept).getTextComponent())));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.specs.target_energy"), VolumeTextHelper.formatFE(this.targetEnergy)));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_rate"), VolumeTextHelper.formatFEt(ept)));
 
 			long ticks = ept == 0L ? 0L : (long) Math.ceil(this.targetEnergy / ept);
 			ResultWidget mergeTimeWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.merge_time"), DurationTextHelper.duration(ticks));
@@ -221,14 +215,14 @@ public class LasersCategory extends MultiblockCategory<LasersCategory.LaserWidge
 			this.laserWidgets.get(block).getSlider().setValue(laserCount);
 		}
 
-		public double getTargetEnergy()
+		public long getTargetEnergy()
 		{
 			return this.targetEnergy;
 		}
 
-		public void setTargetEnergy(double targetEnergy)
+		public void setTargetEnergy(long targetEnergy)
 		{
-			this.targetEnergy = Math.max(0.0D, targetEnergy);
+			this.targetEnergy = Math.max(0L, targetEnergy);
 			this.markNeedUpdate();
 		}
 

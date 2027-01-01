@@ -17,36 +17,37 @@ import giselle.jei_mekanism_multiblocks.client.preview.IPreviewBuilder;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelector;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelectors;
 import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
-import mekanism.api.MekanismAPI;
+import mekanism.api.MekanismRegistries;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.math.MathUtils;
-import mekanism.common.util.ChemicalUtil;
+import mekanism.common.component.containers.type.ContainerType;
 import mekanism.common.util.HeatUtils;
-import mekanism.common.util.text.EnergyDisplay;
 import mekanism.generators.common.GeneratorTags;
 import mekanism.generators.common.GeneratorsLang;
 import mekanism.generators.common.MekanismGenerators;
+import mekanism.generators.common.config.GeneratorsConfig;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
 import mekanism.generators.common.content.fusion.FusionReactorMultiblockData;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mekanism.generators.common.registries.GeneratorsItems;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet.Named;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 public class FusionReactorCategory extends MultiblockCategory<FusionReactorCategory.FusionReactorCategoryWidget>
 {
-	public static final RecipeType<FusionReactorCategory.FusionReactorCategoryWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("fusion_reactor"), FusionReactorCategoryWidget.class);
+	public static final IRecipeType<FusionReactorCategory.FusionReactorCategoryWidget> RECIPE_TYPE = createRecipeType(MekanismGenerators.rl("fusion_reactor"), FusionReactorCategoryWidget.class);
 
 	public FusionReactorCategory(IGuiHelper helper)
 	{
@@ -64,11 +65,12 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 		consumer.accept(new ItemStack(GeneratorsBlocks.LASER_FOCUS_MATRIX));
 		consumer.accept(new ItemStack(GeneratorsBlocks.REACTOR_GLASS));
 
-		List<Holder<Chemical>> fusionFuelChemicals = MekanismAPI.CHEMICAL_REGISTRY.getTag(GeneratorTags.Chemicals.FUSION_FUEL).stream().flatMap(Named<Chemical>::stream).toList();
+		Registry<Chemical> chemicals = Minecraft.getInstance().level.registryAccess().lookupOrThrow(MekanismRegistries.Keys.CHEMICAL);
+		List<Holder<Chemical>> fusionFuelChemicals = chemicals.getOrThrow(GeneratorTags.Chemicals.FUSION_FUEL).stream().toList();
 
 		for (Holder<Chemical> chemical : fusionFuelChemicals)
 		{
-			consumer.accept(ChemicalUtil.getFilledVariant(new ItemStack(GeneratorsItems.HOHLRAUM.get()), chemical));
+			consumer.accept(ContainerType.CHEMICAL.getFilledVariant(GeneratorsItems.HOHLRAUM, chemical, null));
 		}
 
 	}
@@ -83,13 +85,13 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 				{0, 0, 1, 0, 0}//
 		};
 
-		private static final double burnTemperature = 100_000_000.0D;
 		private static final double plasmaHeatCapacity = 100.0D;
+		private static final double caseHeatCapacity = 1.0D;
 		private static final double noBurningFactor = 10.0D;
-		private static final long requiredLaserEnergy = MathUtils.clampToLong(burnTemperature * plasmaHeatCapacity / noBurningFactor);
 
 		private static final double burnRatio = 1.0D;
 		private static final double plasmaCaseConductivity = 0.2D;
+		private static final double defaultAirCoolMaxThermocoupleAt98 = 980_000_001.0D * GeneratorsConfig.DEFAULT_FUSION_THERMOCOUPLE_EFFICIENCY;
 
 		protected CheckBoxWidget waterCooledCheckBox;
 		protected IntSliderWithButtons portsWidget;
@@ -112,7 +114,7 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 			this.portsWidget.getSlider().addValueChangeHanlder(this::onPortsChanged);
 			consumer.accept(this.logicAdaptersWidget = new IntSliderWithButtons(0, 0, 0, 0, "text.jei_mekanism_multiblocks.specs.logic_adapters", 0, 0, 0));
 			this.logicAdaptersWidget.getSlider().addValueChangeHanlder(this::onLogicAdaptersChanged);
-			consumer.accept(this.injectionRateWidget = new IntSliderWithButtons(0, 0, 0, 0, "text.jei_mekanism_multiblocks.specs.injection_rate", new Mod2IntSliderWidget(0, 0, 0, 0, Component.empty(), 0, 0, FluidType.BUCKET_VOLUME, 1)));
+			consumer.accept(this.injectionRateWidget = new IntSliderWithButtons(0, 0, 0, 0, "text.jei_mekanism_multiblocks.specs.injection_rate", new Mod2IntSliderWidget(0, 0, 0, 0, Component.empty(), 0, 0, FluidInstance.BUCKET_VOLUME, 1)));
 			this.injectionRateWidget.getSlider().addValueChangeHanlder(this::onInjectionRateChanged);
 
 			this.updatePortsSliderLimit();
@@ -124,10 +126,10 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 		{
 			super.load(tag);
 
-			this.setWaterCooled(tag.getBoolean("WaterCooled"));
-			this.setPortCount(tag.getInt("PortCount"));
-			this.setLogicAdapterCount(tag.getInt("LogicAdapterCount"));
-			this.setInjectionRate(tag.getInt("InjectionRate"));
+			this.setWaterCooled(tag.getBooleanOr("WaterCooled", false));
+			this.setPortCount(tag.getIntOr("PortCount", 0));
+			this.setLogicAdapterCount(tag.getIntOr("LogicAdapterCount", 0));
+			this.setInjectionRate(tag.getIntOr("InjectionRate", 0));
 		}
 
 		@Override
@@ -222,8 +224,9 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 
 		public int getMinInjectionRate(boolean waterCooled)
 		{
-			double k = active ? MekanismGeneratorsConfig.generators.fusionWaterHeatingRatio.get() : 0.0D;
+			double k = waterCooled ? MekanismGeneratorsConfig.generators.fusionWaterHeatingRatio.get() : 0.0D;
 			double caseAirConductivity = MekanismGeneratorsConfig.generators.fusionCasingThermalConductivity.get();
+			double burnTemperature = FusionReactorMultiblockData.burnTemperature();
 			double aMin = burnTemperature * burnRatio * plasmaCaseConductivity * (k + caseAirConductivity) / (MekanismGeneratorsConfig.generators.energyPerFusionFuel.get() * burnRatio * (plasmaCaseConductivity + k + caseAirConductivity) - plasmaCaseConductivity * (k + caseAirConductivity));
 			return 2 * Mth.ceil(aMin / 2.0D);
 		}
@@ -318,34 +321,36 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 			long steamTank = MekanismGeneratorsConfig.generators.fusionSteamPerInjection.get() * limitedInjectionRate;
 			long fuelTank = MekanismGeneratorsConfig.generators.fusionFuelCapacity.get();
 
-			long energyFusionFuel = MekanismGeneratorsConfig.generators.energyPerFusionFuel.get();
-			double casingThermalConductivity = MekanismGeneratorsConfig.generators.fusionCasingThermalConductivity.get();
-			double casingTemp = MathUtils.multiplyClamped(energyFusionFuel, injectionRate) / casingThermalConductivity;
-			long steamProduction = 0L;
+			int energyFusionFuel = MekanismGeneratorsConfig.generators.energyPerFusionFuel.get();
+			int plazmaHeatGain = MathUtils.multiplyClamped(energyFusionFuel, injectionRate);
+			double casingConductivity = MekanismGeneratorsConfig.generators.fusionCasingThermalConductivity.get();
+			double tempOffset = plazmaHeatGain / casingConductivity;
+			int vaporized = 0;
 
 			if (this.isWaterCooled())
 			{
 				double waterHeatingRatio = MekanismGeneratorsConfig.generators.fusionWaterHeatingRatio.get();
-				double wateredCasingTemp = MathUtils.multiplyClamped(energyFusionFuel, injectionRate) / (casingThermalConductivity + waterHeatingRatio);
-				double waterHeat = waterHeatingRatio * wateredCasingTemp;
-				steamProduction = (long) (HeatUtils.getSteamEnergyEfficiency() * waterHeat / HeatUtils.getWaterThermalEnthalpy());
-				steamProduction = Math.min(steamProduction, waterTank);
+				double effectiveConductivity = waterHeatingRatio + (casingConductivity * (1.0D - (waterHeatingRatio / caseHeatCapacity)));
+				tempOffset = plazmaHeatGain / effectiveConductivity;
 
-				double coolingHeat = steamProduction / HeatUtils.getSteamEnergyEfficiency() * HeatUtils.getWaterThermalEnthalpy();
-				double coolingCasingTemp = coolingHeat / casingThermalConductivity;
-				casingTemp -= coolingCasingTemp;
+				double caseWaterHeat = tempOffset * waterHeatingRatio;
+				int waterToVaporize = (int) (HeatUtils.getSteamEnergyEfficiency() * caseWaterHeat / HeatUtils.getWaterThermalEnthalpy());
+				vaporized = Math.min(waterToVaporize, MathUtils.clampToInt(waterTank));
+
+				double lostToWater = vaporized * HeatUtils.getWaterThermalEnthalpy() / HeatUtils.getSteamEnergyEfficiency();
+				tempOffset -= lostToWater / caseHeatCapacity;
 			}
 
-			double fusionThermocoupleEfficiency = MekanismGeneratorsConfig.generators.fusionThermocoupleEfficiency.get();
-			double passiveGeneration = fusionThermocoupleEfficiency * casingThermalConductivity * casingTemp;
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.passive_generation"), Component.translatable("%s/t", EnergyDisplay.of(MathUtils.clampToLong(passiveGeneration)).getTextComponent())));
+			double caseAirHeat = tempOffset * casingConductivity;
+			double passiveGeneration = calculatePassiveGen(caseAirHeat);
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.passive_generation"), Component.translatable("%s/t", VolumeTextHelper.formatFE(MathUtils.clampToLong(passiveGeneration)))));
 
-			if (steamProduction > 0L)
+			if (vaporized > 0L)
 			{
-				consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.steam_production"), VolumeTextHelper.formatMBt(steamProduction)));
+				consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.steam_production"), VolumeTextHelper.formatMBt(vaporized)));
 			}
 
-			ResultWidget requiredLaserEnergyWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.required_laser_energy"), EnergyDisplay.of(requiredLaserEnergy).getTextComponent());
+			ResultWidget requiredLaserEnergyWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.required_laser_energy"), VolumeTextHelper.formatFE(getRequiredLaserEnergy()));
 			MultiblockCategory<? extends LaserWidget> lasersCategory = JEI_MekanismMultiblocks_JeiPlugin.instance().getCategory(LasersCategory.RECIPE_TYPE);
 
 			if (lasersCategory != null)
@@ -368,16 +373,29 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 				consumer.accept(steamTankWidget);
 			}
 
-			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_capacity"), EnergyDisplay.of(MekanismGeneratorsConfig.generators.fusionEnergyCapacity.get()).getTextComponent()));
+			consumer.accept(new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.energy_capacity"), VolumeTextHelper.formatFE(MekanismGeneratorsConfig.generators.fusionEnergyCapacity.get())));
 		}
 
 		private void onResultWidgetPress(ResultWidget widget)
 		{
 			LaserWidget lasers = JEI_MekanismMultiblocks_JeiPlugin.instance().getWidget(LasersCategory.RECIPE_TYPE);
-			lasers.setTargetEnergy(requiredLaserEnergy);
+			lasers.setTargetEnergy(getRequiredLaserEnergy());
 			lasers.showResultPanel();
 
-			JEI_MekanismMultiblocks_JeiPlugin.instance().getJeiRuntime().getRecipesGui().showTypes(Arrays.asList(LasersCategory.RECIPE_TYPE));
+			JEI_MekanismMultiblocks_JeiPlugin.instance().getJeiRuntime().getGuiRuntime().getRecipesGui().showTypes(Arrays.asList(LasersCategory.RECIPE_TYPE));
+		}
+
+		public static int calculatePassiveGen(double lostToAir)
+		{
+			double thermocoupleHandledHeat = lostToAir * MekanismGeneratorsConfig.generators.fusionThermocoupleEfficiency.get();
+			double ratioTo98Burn = thermocoupleHandledHeat / defaultAirCoolMaxThermocoupleAt98;
+			return MathUtils.clampToInt(ratioTo98Burn * MekanismGeneratorsConfig.generators.fusionMaxPassiveGen.get());
+		}
+
+		public static long getRequiredLaserEnergy()
+		{
+			double burnTemperature = FusionReactorMultiblockData.burnTemperature();
+			return MathUtils.clampToLong(Math.ceil(burnTemperature * plasmaHeatCapacity / noBurningFactor / MekanismGeneratorsConfig.generators.fusionJoulesPerEnergy.get()));
 		}
 
 		public int getPortCount()

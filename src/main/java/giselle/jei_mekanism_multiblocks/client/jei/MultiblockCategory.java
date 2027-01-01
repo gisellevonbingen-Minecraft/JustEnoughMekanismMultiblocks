@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.joml.Matrix3x2fStack;
+
 import giselle.jei_mekanism_multiblocks.common.JEI_MekanismMultiblocks;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -13,50 +15,35 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public abstract class MultiblockCategory<WIDGET extends MultiblockWidget> implements IRecipeCategory<WIDGET>
 {
-	public static <W extends MultiblockWidget> RecipeType<W> createRecipeType(ResourceLocation name, Class<? extends W> clazz)
+	public static <W extends MultiblockWidget> IRecipeType<W> createRecipeType(Identifier name, Class<? extends W> clazz)
 	{
-		return RecipeType.create(JEI_MekanismMultiblocks.MODID, "multiblock." + name.getNamespace() + "." + name.getPath(), clazz);
+		return IRecipeType.create(JEI_MekanismMultiblocks.MODID, "multiblock." + name.getNamespace() + "." + name.getPath(), clazz);
 	}
 
-	private final RecipeType<WIDGET> type;
+	private final IRecipeType<WIDGET> type;
 	private final IDrawable icon;
-	private final IDrawable background;
 	private final Component name;
 	private final Component title;
 
-	@Deprecated
-	public MultiblockCategory(IGuiHelper helper, ResourceLocation name, Class<? extends WIDGET> clazz, Component multiblockName, ItemStack icon)
-	{
-		this(helper, createRecipeType(name, clazz), multiblockName, icon);
-	}
-
-	@Deprecated
-	public MultiblockCategory(IGuiHelper helper, ResourceLocation name, Class<? extends WIDGET> clazz, Component multiblockName, IDrawable icon)
-	{
-		this(helper, createRecipeType(name, clazz), multiblockName, icon);
-	}
-
-	public MultiblockCategory(IGuiHelper helper, RecipeType<WIDGET> type, Component multiblockName, ItemStack icon)
+	public MultiblockCategory(IGuiHelper helper, IRecipeType<WIDGET> type, Component multiblockName, ItemStack icon)
 	{
 		this(helper, type, multiblockName, helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, icon));
 	}
 
-	public MultiblockCategory(IGuiHelper helper, RecipeType<WIDGET> type, Component multiblockName, IDrawable icon)
+	public MultiblockCategory(IGuiHelper helper, IRecipeType<WIDGET> type, Component multiblockName, IDrawable icon)
 	{
 		this.type = type;
 		this.icon = icon;
-		this.background = helper.createBlankDrawable(180, 120);
 		this.name = multiblockName;
 		this.title = Component.translatable("text.jei_mekanism_multiblocks.recipe_category.title", multiblockName);
 	}
@@ -73,7 +60,7 @@ public abstract class MultiblockCategory<WIDGET extends MultiblockWidget> implem
 			this.addSlots(recipeLayout, cost);
 		}
 
-		recipeLayout.addSlot(RecipeIngredientRole.OUTPUT, 9999, 9999).addItemStack(ItemStack.EMPTY);
+		recipeLayout.addSlot(RecipeIngredientRole.OUTPUT, 9999, 9999).add(ItemStack.EMPTY);
 	}
 
 	private void addSlots(IRecipeLayoutBuilder recipeLayout, ItemStack cost)
@@ -87,7 +74,7 @@ public abstract class MultiblockCategory<WIDGET extends MultiblockWidget> implem
 			item.setCount(Math.min(maxStackSize, count));
 			count -= item.getCount();
 
-			recipeLayout.addSlot(RecipeIngredientRole.INPUT, 9999, 9999).addItemStack(item);
+			recipeLayout.addSlot(RecipeIngredientRole.INPUT, 9999, 9999).add(item);
 		}
 
 	}
@@ -99,34 +86,47 @@ public abstract class MultiblockCategory<WIDGET extends MultiblockWidget> implem
 
 	public void registerRecipeCatalysts(IRecipeCatalystRegistration registration)
 	{
-		RecipeType<WIDGET> type = this.getRecipeType();
+		IRecipeType<WIDGET> type = this.getRecipeType();
 		List<ItemStack> list = new ArrayList<>();
 		this.getRecipeCatalystItemStacks(list::add);
 
 		for (ItemStack itemStack : list)
 		{
-			registration.addRecipeCatalyst(itemStack, type);
+			registration.addCraftingStation(type, itemStack);
 		}
 
 	}
 
 	@Override
-	public void draw(WIDGET widget, IRecipeSlotsView recipeSlotsView, GuiGraphics pGuiGraphics, double mouseX, double mouseY)
+	public void draw(WIDGET widget, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor pGuiGraphics, double mouseX, double mouseY)
 	{
-		Minecraft minecraft = Minecraft.getInstance();
-		float partialTicks = minecraft.getTimer().getRealtimeDeltaTicks();
-		widget.updateInput(mouseX, mouseY);
-		widget.render(pGuiGraphics, (int) mouseX, (int) mouseY, partialTicks);
+		// The extractor tests hover against screen coordinates.
+		Matrix3x2fStack pose = pGuiGraphics.pose();
+		int x = Math.round(pose.m20());
+		int y = Math.round(pose.m21());
+		widget.setPosition(x, y);
+		widget.updateInput(mouseX + x, mouseY + y);
+
+		pose.pushMatrix();
+		try
+		{
+			pose.translate(-x, -y);
+			widget.extractRenderState(pGuiGraphics);
+		}
+		finally
+		{
+			pose.popMatrix();
+		}
 	}
 
 	@Override
 	public void getTooltip(ITooltipBuilder tooltip, WIDGET widget, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY)
 	{
-		tooltip.addAll(widget.getTooltip(mouseX, mouseY));
+		tooltip.addAll(widget.getTooltip(mouseX + widget.getX(), mouseY + widget.getY()));
 	}
 
 	@Override
-	public RecipeType<WIDGET> getRecipeType()
+	public IRecipeType<WIDGET> getRecipeType()
 	{
 		return this.type;
 	}
@@ -138,9 +138,15 @@ public abstract class MultiblockCategory<WIDGET extends MultiblockWidget> implem
 	}
 
 	@Override
-	public IDrawable getBackground()
+	public int getWidth()
 	{
-		return this.background;
+		return 180;
+	}
+
+	@Override
+	public int getHeight()
+	{
+		return 120;
 	}
 
 	public Component getName()

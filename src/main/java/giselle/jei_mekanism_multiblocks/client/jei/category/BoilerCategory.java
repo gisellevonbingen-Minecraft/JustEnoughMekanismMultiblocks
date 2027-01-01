@@ -14,6 +14,8 @@ import giselle.jei_mekanism_multiblocks.client.jei.ResultWidget;
 import giselle.jei_mekanism_multiblocks.client.preview.IPreviewBuilder;
 import giselle.jei_mekanism_multiblocks.client.preview.PreviewSelectors;
 import giselle.jei_mekanism_multiblocks.common.util.VolumeTextHelper;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.datamaps.IMekanismDataMapTypes;
 import mekanism.api.datamaps.chemical.attribute.HeatedCoolant;
 import mekanism.api.heat.HeatAPI;
@@ -23,12 +25,13 @@ import mekanism.common.MekanismLang;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.content.boiler.BoilerMultiblockData;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.util.HeatUtils;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -41,7 +44,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidget>
 {
-	public static final RecipeType<BoilerCategory.BoilerWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("boiler"), BoilerWidget.class);
+	public static final IRecipeType<BoilerCategory.BoilerWidget> RECIPE_TYPE = createRecipeType(Mekanism.rl("boiler"), BoilerWidget.class);
 
 	public BoilerCategory(IGuiHelper helper)
 	{
@@ -92,10 +95,10 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		{
 			super.load(tag);
 
-			this.setForSodiumCooling(tag.getBoolean("ForSodiumCooling"));
-			this.setValveCount(tag.getInt("ValveCount"));
-			this.setSteamHeight(tag.getInt("SteamHeight"));
-			this.setHeatingElementCount(tag.getInt("HeatingElementCount"));
+			this.setForSodiumCooling(tag.getBooleanOr("ForSodiumCooling", false));
+			this.setValveCount(tag.getIntOr("ValveCount", 0));
+			this.setSteamHeight(tag.getIntOr("SteamHeight", 0));
+			this.setHeatingElementCount(tag.getIntOr("HeatingElementCount", 0));
 		}
 
 		@Override
@@ -255,8 +258,8 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 
 			builder.setBlockShell(edgeState, sideState);
 			builder.replaceBlock(PreviewSelectors.shellSidesCCW(), sideState, valveState, this.getValveCount());
-			builder.setBlock(PreviewSelectors.innerPlane(context -> pressureDispenserY), MekanismBlocks.PRESSURE_DISPERSER.defaultState());
-			builder.setBlock(PreviewSelectors.innerCube(context -> 1, context -> superheatingElementY), MekanismBlocks.SUPERHEATING_ELEMENT.defaultState(), this.getHeatingElementCount());
+			builder.setBlock(PreviewSelectors.innerPlane(_ -> pressureDispenserY), MekanismBlocks.PRESSURE_DISPERSER.defaultState());
+			builder.setBlock(PreviewSelectors.innerCube(_ -> 1, _ -> superheatingElementY), MekanismBlocks.SUPERHEATING_ELEMENT.defaultState(), this.getHeatingElementCount());
 		}
 
 		@Override
@@ -291,7 +294,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 
 			if (this.needMoreHeatingElements)
 			{
-				heatingElements.setFGColor(0xFF8000);
+				heatingElements.setLabelTextColor(0xFF8000);
 				heatingElements.setHeadTooltip(Component.translatable("text.jei_mekanism_multiblocks.tooltip.value_limited", Component.translatable("text.jei_mekanism_multiblocks.result.boil_rate_with", new FluidStack(Fluids.WATER, 1).getHoverName())).withStyle(ChatFormatting.RED),
 						Component.translatable("text.jei_mekanism_multiblocks.tooltip.need_more", MekanismBlocks.SUPERHEATING_ELEMENT.getTextComponent()).withStyle(ChatFormatting.RED));
 			}
@@ -313,7 +316,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 				// System.out.println("needMoreSuperHeatingElemetns: " + simulation.needMoreSuperHeatingElemetns);
 
 				ResultWidget boilRateWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.boil_rate_with", new FluidStack(Fluids.WATER, 1).getHoverName()), VolumeTextHelper.formatMBt(simulation.boilRate));
-				ResultWidget coolingRateWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.cooling_rate_with", MekanismChemicals.SODIUM.getTextComponent()), VolumeTextHelper.formatMBt(simulation.coolingRate));
+				ResultWidget coolingRateWidget = new ResultWidget(Component.translatable("text.jei_mekanism_multiblocks.result.cooling_rate_with", Chemical.getTranslatedName(ChemicalIds.SODIUM)), VolumeTextHelper.formatMBt(simulation.coolingRate));
 
 				this.needMoreHeatingElements = false;
 
@@ -326,7 +329,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 					if (simulation2.boilRate > simulation.boilRate)
 					{
 						this.needMoreHeatingElements = true;
-						boilRateWidget.getValueLabel().setFGColor(0xFF8000);
+						boilRateWidget.getValueLabel().setLabelTextColor(0xFF8000);
 						boilRateWidget.setTooltipMessage(//
 								Component.translatable("text.jei_mekanism_multiblocks.tooltip.limited").withStyle(ChatFormatting.RED), //
 								Component.translatable("text.jei_mekanism_multiblocks.tooltip.need_more", MekanismBlocks.SUPERHEATING_ELEMENT.getTextComponent()).withStyle(ChatFormatting.RED)//
@@ -359,13 +362,13 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 
 		public BoilerCoolingSimulation simulateSodiumCooling(int steamHeight, int heatingElementCount)
 		{
-			BoilerCoolingSimulation simulation = this.createSodiumCoolingSimulation(steamHeight, heatingElementCount, 0.4D, getHeatedCoolant().thermalEnthalpy());
+			BoilerCoolingSimulation simulation = this.createSodiumCoolingSimulation(steamHeight, heatingElementCount, getHeatedCoolant().conductivity(), getHeatedCoolant().thermalEnthalpy());
 			simulation.cycleForStableBoil();
 
 			return simulation;
 		}
 
-		public BoilerCoolingSimulation createSodiumCoolingSimulation(int steamHeight, int heatingElementCount, double coolantCoolingEfficiency, double coolantThermalEnthalpy)
+		public BoilerCoolingSimulation createSodiumCoolingSimulation(int steamHeight, int heatingElementCount, double coolantConductivity, double coolantThermalEnthalpy)
 		{
 			int steamVolume = this.getSteamVolume(steamHeight);
 			int waterVolume = this.getWaterVolume(steamHeight, heatingElementCount);
@@ -378,7 +381,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 			simulation.cooledCoolantTank = this.getCooledCoolantTank(steamVolume);
 			simulation.superHeatingElements = heatingElementCount;
 
-			simulation.coolantCoolingEfficiency = coolantCoolingEfficiency;
+			simulation.coolantConductivity = coolantConductivity;
 			simulation.coolantThermalEnthalpy = coolantThermalEnthalpy;
 
 			return simulation;
@@ -404,7 +407,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 			return outer.getX() * outer.getZ() * steamHeight;
 		}
 
-		public int getWaterTank(int waterVolume)
+		public long getWaterTank(int waterVolume)
 		{
 			return waterVolume * MekanismConfig.general.boilerWaterPerTank.get();
 		}
@@ -521,7 +524,8 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 
 	public static @Nullable HeatedCoolant getHeatedCoolant()
 	{
-		return MekanismChemicals.SUPERHEATED_SODIUM.getData(IMekanismDataMapTypes.INSTANCE.heatedChemicalCoolant());
+		RegistryAccess registryAccess = Minecraft.getInstance().level.registryAccess();
+		return registryAccess.holderOrThrow(ChemicalIds.SUPERHEATED_SODIUM).getData(IMekanismDataMapTypes.INSTANCE.heatedChemicalCoolant());
 	}
 
 	public static class BoilerCoolingSimulation
@@ -531,7 +535,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		public long cooledCoolantTank;
 		public long waterTank;
 		public long steamTank;
-		public double coolantCoolingEfficiency;
+		public double coolantConductivity;
 		public double coolantThermalEnthalpy;
 		public int superHeatingElements;
 
@@ -598,7 +602,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		{
 			double temp = this.heat / this.heatCapacity;
 
-			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantCoolingEfficiency);
+			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantConductivity);
 			this.coolingRate = MathUtils.clampToLong(this.coolingRate * (1.0D - (temp / getHeatedCoolant().temperature())));
 
 			if (this.coolingRate > this.cooledCoolantTank)
