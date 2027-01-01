@@ -7,7 +7,6 @@ import java.util.List;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.matrix.MatrixStack;
 
-import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.gui.widget.Widget;
@@ -306,7 +305,7 @@ public class ElementWidget extends Widget
 	{
 		if (this.visible && this.isHovered())
 		{
-			GuiHelper.renderComponentTooltip(pMatrixStack, pMouseX, pMouseY, this.getTooltipMessage());
+			Minecraft.getInstance().screen.renderComponentTooltip(pMatrixStack, this.getTooltipMessage(), pMouseX, pMouseY);
 
 			for (Widget widget : this.getChildren())
 			{
