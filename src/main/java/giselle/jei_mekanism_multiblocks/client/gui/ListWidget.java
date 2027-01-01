@@ -155,19 +155,19 @@ public class ListWidget extends ElementWidget
 		super.renderWidget(pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
 	}
 
-	protected void onRenderItemBackground(AbstractWidget widget, GuiGraphics pGuiGraphics, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemBackground(AbstractWidget widget, GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
 	{
 
 	}
 
-	protected void onRenderItemForeground(AbstractWidget widget, GuiGraphics pGuiGraphics, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemForeground(AbstractWidget widget, GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
 	{
 
 	}
 
 	protected void updateItemsVertical()
 	{
-		this.items.setY(this.getItemsTop());
+		this.items.setY(this.getY() + this.getItemsTop());
 		this.items.setHeight(this.getHeight() - this.getItemsBottom());
 
 		int itemHeight = this.getItemHeight();
@@ -181,7 +181,7 @@ public class ListWidget extends ElementWidget
 		{
 			if (this.visibleMap.getOrDefault(widget, true))
 			{
-				widget.setY(itemY);
+				widget.setY(this.items.getY() + itemY);
 				widget.setHeight(itemHeight);
 				widget.visible = top <= itemY && itemY <= bottom;
 				itemY += itemHeight + itemOffset;
@@ -197,7 +197,7 @@ public class ListWidget extends ElementWidget
 
 	protected void updateItemsHorizontal()
 	{
-		this.items.setX(this.getItemsLeft());
+		this.items.setX(this.getX() + this.getItemsLeft());
 		this.items.setWidth(this.scrollBar.getX() - this.getItemsRight() - this.items.getX());
 
 		for (AbstractWidget widget : this.items.getChildren())
@@ -209,14 +209,14 @@ public class ListWidget extends ElementWidget
 
 	protected void updateItemHorizontal(AbstractWidget widget)
 	{
-		widget.setX(0);
+		widget.setX(this.items.getX());
 		widget.setWidth(this.items.getWidth());
 	}
 
 	private void updateScrollWidgetsHorizontal()
 	{
 		int scrollBarWidth = this.getScrollBarWidth();
-		int x = this.getWidth() - scrollBarWidth;
+		int x = this.getX() + this.getWidth() - scrollBarWidth;
 
 		this.upButton.setWidth(scrollBarWidth);
 		this.upButton.setX(x);
@@ -234,10 +234,10 @@ public class ListWidget extends ElementWidget
 	{
 		int scrollBarWidth = this.getScrollBarWidth();
 		this.upButton.setHeight(scrollBarWidth);
-		this.upButton.setY(0);
+		this.upButton.setY(this.getY());
 
 		this.downButton.setHeight(scrollBarWidth);
-		this.downButton.setY(this.getHeight() - this.downButton.getHeight());
+		this.downButton.setY(this.getY() + this.getHeight() - this.downButton.getHeight());
 
 		this.scrollBar.setY(this.upButton.getY() + this.upButton.getHeight());
 		this.scrollBar.setHeight(this.downButton.getY() - this.scrollBar.getY());
@@ -415,24 +415,24 @@ public class ListWidget extends ElementWidget
 
 		public ItemsWidget(ListWidget parent)
 		{
-			super(0, 0, 0, 0);
+			super(parent.getX(), parent.getY(), 0, 0);
 			this.parent = parent;
 		}
 
 		@Override
-		protected void onRenderWidgetBackground(AbstractWidget widget, GuiGraphics pGuiGraphics, int childMouseX, int childMouseY, float pPartialTicks)
+		protected void onRenderWidgetBackground(AbstractWidget widget, GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
 		{
-			super.onRenderWidgetBackground(widget, pGuiGraphics, childMouseX, childMouseY, pPartialTicks);
+			super.onRenderWidgetBackground(widget, pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
 
-			this.parent.onRenderItemBackground(widget, pGuiGraphics, childMouseX, childMouseY, pPartialTicks);
+			this.parent.onRenderItemBackground(widget, pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
 		}
 
 		@Override
-		protected void onRenderWidgetForeground(AbstractWidget widget, GuiGraphics pGuiGraphics, int childMouseX, int childMouseY, float pPartialTicks)
+		protected void onRenderWidgetForeground(AbstractWidget widget, GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTicks)
 		{
-			super.onRenderWidgetForeground(widget, pGuiGraphics, childMouseX, childMouseY, pPartialTicks);
+			super.onRenderWidgetForeground(widget, pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
 
-			this.parent.onRenderItemForeground(widget, pGuiGraphics, childMouseX, childMouseY, pPartialTicks);
+			this.parent.onRenderItemForeground(widget, pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
 		}
 
 		@Override
