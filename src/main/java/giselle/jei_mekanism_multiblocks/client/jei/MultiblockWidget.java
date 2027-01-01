@@ -344,20 +344,20 @@ public abstract class MultiblockWidget extends ElementWidget
 	@Override
 	public void render(PoseStack pPoseStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
-		int lineTop = this.y + this.configsList.y;
+		int lineTop = this.configsList.y;
 		GuiHelper.fillRectagleBlack(pPoseStack, this.x, lineTop, this.configsList.getWidth(), 1);
 
 		if (!this.costsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pPoseStack, this.x + this.costsButton.x, lineTop, this.costsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pPoseStack, this.costsButton.x, lineTop, this.costsButton.getWidth(), 1);
 		}
 
 		if (!this.resultsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pPoseStack, this.x + this.resultsButton.x, lineTop, this.resultsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pPoseStack, this.resultsButton.x, lineTop, this.resultsButton.getWidth(), 1);
 		}
 
-		GuiHelper.fillRectagleBlack(pPoseStack, this.x, this.y + this.configsList.y, 1, this.height - this.configsList.y);
+		GuiHelper.fillRectagleBlack(pPoseStack, this.x, lineTop, 1, this.y + this.height - lineTop);
 		GuiHelper.fillRectagleBlack(pPoseStack, this.x, this.y + this.height - 1, this.width, 1);
 
 		super.render(pPoseStack, pMouseX, pMouseY, pPartialTicks);
