@@ -359,7 +359,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 			return simulation;
 		}
 
-		public BoilerCoolingSimulation createSodiumCoolingSimulation(int steamHeight, int heatingElementCount, double coolantCoolingEfficiency, double coolantThermalEnthalpy)
+		public BoilerCoolingSimulation createSodiumCoolingSimulation(int steamHeight, int heatingElementCount, double coolantConductivity, double coolantThermalEnthalpy)
 		{
 			int steamVolume = this.getSteamVolume(steamHeight);
 			int waterVolume = this.getWaterVolume(steamHeight, heatingElementCount);
@@ -372,7 +372,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 			simulation.cooledCoolantTank = this.getCooledCoolantTank(steamVolume);
 			simulation.superHeatingElements = heatingElementCount;
 
-			simulation.coolantCoolingEfficiency = coolantCoolingEfficiency;
+			simulation.coolantConductivity = coolantConductivity;
 			simulation.coolantThermalEnthalpy = coolantThermalEnthalpy;
 
 			return simulation;
@@ -520,7 +520,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		public long cooledCoolantTank;
 		public long waterTank;
 		public long steamTank;
-		public double coolantCoolingEfficiency;
+		public double coolantConductivity;
 		public double coolantThermalEnthalpy;
 		public int superHeatingElements;
 
@@ -587,7 +587,7 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		{
 			double temp = this.heat / this.heatCapacity;
 
-			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantCoolingEfficiency);
+			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantConductivity);
 			this.coolingRate = MathUtils.clampToLong(this.coolingRate * (1.0D - (temp / HeatUtils.HEATED_COOLANT_TEMP)));
 
 			if (this.coolingRate > this.cooledCoolantTank)
