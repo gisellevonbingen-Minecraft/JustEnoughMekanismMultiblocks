@@ -466,9 +466,9 @@ public class TurbineCategory extends MultiblockCategory<TurbineCategory.TurbineW
 		{
 			double flowRate = this.getMaxFlowRateClamped(lowerVolume, vents);
 
-			if (flowRate > 0.0D)
+			if (MathUtils.clampToLong(flowRate) > 0L)
 			{
-				int coils = this.getNeededCoilCount(lowerVolume);
+				int coils = this.getNeededCoilCount(blades);
 				double steamPerBlade = MekanismConfig.general.maxEnergyPerSteam.get() / (double) TurbineValidator.MAX_BLADES;
 				int bladesSupported = coils * MekanismGeneratorsConfig.generators.turbineBladesPerCoil.get();
 				int generationLimiter = Math.min(blades, bladesSupported);
