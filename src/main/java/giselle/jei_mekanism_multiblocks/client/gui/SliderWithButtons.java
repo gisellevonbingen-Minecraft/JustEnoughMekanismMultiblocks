@@ -119,15 +119,15 @@ public abstract class SliderWithButtons<SLIDER extends SliderWidget> extends Ele
 	protected void updateChildrenBounds()
 	{
 		ButtonWidget plusButton = this.getPlusButton();
-		plusButton.setX(this.getWidth() - plusButton.getWidth());
-		plusButton.setY(0);
+		plusButton.setX(this.getX() + this.getWidth() - plusButton.getWidth());
+		plusButton.setY(this.getY());
 
 		ButtonWidget minusButton = this.getMinusButton();
 		minusButton.setX(plusButton.getX() - minusButton.getWidth());
 		minusButton.setY(plusButton.getY());
 
 		SLIDER slider = this.getSlider();
-		slider.setX(0);
+		slider.setX(this.getX());
 		slider.setY(minusButton.getY());
 		slider.setWidth(minusButton.getX() - slider.getX());
 	}

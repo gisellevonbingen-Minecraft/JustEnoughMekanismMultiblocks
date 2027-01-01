@@ -72,7 +72,7 @@ public class CostWidget extends ElementWidget
 
 		int textX = itemRect.getX() + 18;
 		int textY = itemRect.getY();
-		int textWidth = this.width - textX;
+		int textWidth = this.getX() + this.getWidth() - textX;
 		int color = this.getFGColor();
 		boolean shadow = false;
 

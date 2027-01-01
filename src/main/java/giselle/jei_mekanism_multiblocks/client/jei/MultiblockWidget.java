@@ -343,21 +343,20 @@ public abstract class MultiblockWidget extends ElementWidget
 	{
 		int x = this.getX();
 		int y = this.getY();
-		int costListY = this.configsList.getY();
-		int lineTop = y + costListY;
+		int lineTop = this.configsList.getY();
 		GuiHelper.fillRectagleBlack(pGuiGraphics, x, lineTop, this.configsList.getWidth(), 1);
 
 		if (!this.costsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pGuiGraphics, x + this.costsButton.getX(), lineTop, this.costsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pGuiGraphics, this.costsButton.getX(), lineTop, this.costsButton.getWidth(), 1);
 		}
 
 		if (!this.resultsButton.isSelected())
 		{
-			GuiHelper.fillRectagleBlack(pGuiGraphics, x + this.resultsButton.getX(), lineTop, this.resultsButton.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pGuiGraphics, this.resultsButton.getX(), lineTop, this.resultsButton.getWidth(), 1);
 		}
 
-		GuiHelper.fillRectagleBlack(pGuiGraphics, x, y + costListY, 1, this.height - costListY);
+		GuiHelper.fillRectagleBlack(pGuiGraphics, x, lineTop, 1, y + this.height - lineTop);
 		GuiHelper.fillRectagleBlack(pGuiGraphics, x, y + this.height - 1, this.width, 1);
 
 		super.render(pGuiGraphics, pMouseX, pMouseY, pPartialTicks);
