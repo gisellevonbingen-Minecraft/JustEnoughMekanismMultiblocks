@@ -7,10 +7,10 @@ import net.minecraft.core.Direction;
 
 public class ResistiveHeaterCategory
 {
-	public static double getStableTemp(double ambientTemp, double heat, double inverseConduction)
+	public static double getStableTemp(double ambientTemp, double heatToTransfer, double sinkInverseConduction)
 	{
-		double tempTarget = heat / TileEntityResistiveHeater.HEAT_CAPACITY;
-		double totalInvConduction = inverseConduction + TileEntityResistiveHeater.INVERSE_CONDUCTION_COEFFICIENT;
+		double tempTarget = heatToTransfer / TileEntityResistiveHeater.HEAT_CAPACITY;
+		double totalInvConduction = sinkInverseConduction + TileEntityResistiveHeater.INVERSE_CONDUCTION_COEFFICIENT;
 		return (tempTarget * totalInvConduction) + ambientTemp;
 	}
 
@@ -21,11 +21,11 @@ public class ResistiveHeaterCategory
 		return Direction.values().length * tempToTransfer * TileEntityResistiveHeater.HEAT_CAPACITY;
 	}
 
-	public static double getHeatTransferableEnergy(double ambientTemp, double heat, double inverseConduction)
+	public static double getHeatTransferableEnergy(double ambientTemp, double heatToTransfer, double sinkInverseConduction)
 	{
-		double stableTemp = ResistiveHeaterCategory.getStableTemp(ambientTemp, heat, inverseConduction);
+		double stableTemp = ResistiveHeaterCategory.getStableTemp(ambientTemp, heatToTransfer, sinkInverseConduction);
 		double envLossHeat = ResistiveHeaterCategory.getEnvironmentLossHeat(ambientTemp, stableTemp);
-		return ResistiveHeaterCategory.getEnergyForHeat(heat + envLossHeat);
+		return ResistiveHeaterCategory.getEnergyForHeat(heatToTransfer + envLossHeat);
 	}
 
 	public static double getEnergyForHeat(double heat)
