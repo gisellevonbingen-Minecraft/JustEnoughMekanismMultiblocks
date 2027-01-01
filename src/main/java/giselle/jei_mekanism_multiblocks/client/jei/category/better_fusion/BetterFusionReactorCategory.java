@@ -224,7 +224,7 @@ public class BetterFusionReactorCategory extends MultiblockCategory<BetterFusion
 
 		public int getMinInjectionRate(boolean waterCooled)
 		{
-			double k = active ? MekanismGeneratorsConfig.generators.fusionWaterHeatingRatio.get() : 0.0D;
+			double k = waterCooled ? MekanismGeneratorsConfig.generators.fusionWaterHeatingRatio.get() : 0.0D;
 			double caseAirConductivity = MekanismGeneratorsConfig.generators.fusionCasingThermalConductivity.get();
 			double aMin = burnTemperature * burnRatio * plasmaCaseConductivity * (k + caseAirConductivity) / (MekanismGeneratorsConfig.generators.energyPerFusionFuel.get() * burnRatio * (plasmaCaseConductivity + k + caseAirConductivity) - plasmaCaseConductivity * (k + caseAirConductivity));
 			return 2 * Mth.ceil(aMin / 2.0D);
