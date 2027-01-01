@@ -7,7 +7,6 @@ import java.util.List;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -306,7 +305,7 @@ public class ElementWidget extends AbstractWidget
 	{
 		if (this.visible && this.isHoveredOrFocused())
 		{
-			GuiHelper.renderComponentTooltip(pPoseStack, pMouseX, pMouseY, this.getTooltipMessage());
+			Minecraft.getInstance().screen.renderComponentTooltip(pPoseStack, this.getTooltipMessage(), pMouseX, pMouseY);
 
 			for (AbstractWidget widget : this.getChildren())
 			{
