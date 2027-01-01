@@ -156,19 +156,19 @@ public class ListWidget extends ElementWidget
 		super.render(pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 	}
 
-	protected void onRenderItemBackground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemBackground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
 
 	}
 
-	protected void onRenderItemForeground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemForeground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
 
 	}
 
 	protected void updateItemsVertical()
 	{
-		this.items.y = this.getItemsTop();
+		this.items.setY(this.y + this.getItemsTop());
 		this.items.setHeight(this.getHeight() - this.getItemsBottom());
 
 		int itemHeight = this.getItemHeight();
@@ -182,7 +182,7 @@ public class ListWidget extends ElementWidget
 		{
 			if (this.visibleMap.getOrDefault(widget, true))
 			{
-				widget.y = itemY;
+				setChildY(widget, this.items.y + itemY);
 				widget.setHeight(itemHeight);
 				widget.visible = top <= itemY && itemY <= bottom;
 				itemY += itemHeight + itemOffset;
@@ -198,7 +198,7 @@ public class ListWidget extends ElementWidget
 
 	protected void updateItemsHorizontal()
 	{
-		this.items.x = this.getItemsLeft();
+		this.items.setX(this.x + this.getItemsLeft());
 		this.items.setWidth(this.scrollBar.x - this.getItemsRight() - this.items.x);
 
 		for (Widget widget : this.items.getChildren())
@@ -210,23 +210,23 @@ public class ListWidget extends ElementWidget
 
 	protected void updateItemHorizontal(Widget widget)
 	{
-		widget.x = 0;
+		setChildX(widget, this.items.x);
 		widget.setWidth(this.items.getWidth());
 	}
 
 	private void updateScrollWidgetsHorizontal()
 	{
 		int scrollBarWidth = this.getScrollBarWidth();
-		int x = this.getWidth() - scrollBarWidth;
+		int x = this.x + this.getWidth() - scrollBarWidth;
 
 		this.upButton.setWidth(scrollBarWidth);
-		this.upButton.x = x;
+		this.upButton.setX(x);
 
 		this.downButton.setWidth(scrollBarWidth);
-		this.downButton.x = this.upButton.x;
+		this.downButton.setX(this.upButton.x);
 
 		this.scrollBar.setWidth(scrollBarWidth);
-		this.scrollBar.x = this.downButton.x;
+		this.scrollBar.setX(this.downButton.x);
 
 		this.itemsHorizontalChanged = true;
 	}
@@ -235,12 +235,12 @@ public class ListWidget extends ElementWidget
 	{
 		int scrollBarWidth = this.getScrollBarWidth();
 		this.upButton.setHeight(scrollBarWidth);
-		this.upButton.y = 0;
+		this.upButton.setY(this.y);
 
 		this.downButton.setHeight(scrollBarWidth);
-		this.downButton.y = this.getHeight() - this.downButton.getHeight();
+		this.downButton.setY(this.y + this.getHeight() - this.downButton.getHeight());
 
-		this.scrollBar.y = this.upButton.y + this.upButton.getHeight();
+		this.scrollBar.setY(this.upButton.y + this.upButton.getHeight());
 		this.scrollBar.setHeight(this.downButton.y - this.scrollBar.y);
 
 		this.itemsVerticalChanged = true;
@@ -416,24 +416,24 @@ public class ListWidget extends ElementWidget
 
 		public ItemsWidget(ListWidget parent)
 		{
-			super(0, 0, 0, 0);
+			super(parent.x, parent.y, 0, 0);
 			this.parent = parent;
 		}
 
 		@Override
-		protected void onRenderWidgetBackground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+		protected void onRenderWidgetBackground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 		{
-			super.onRenderWidgetBackground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+			super.onRenderWidgetBackground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 
-			this.parent.onRenderItemBackground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+			this.parent.onRenderItemBackground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 		}
 
 		@Override
-		protected void onRenderWidgetForeground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+		protected void onRenderWidgetForeground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 		{
-			super.onRenderWidgetForeground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+			super.onRenderWidgetForeground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 
-			this.parent.onRenderItemForeground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+			this.parent.onRenderItemForeground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 		}
 
 		@Override

@@ -49,12 +49,9 @@ public class ElementWidget extends Widget
 
 	public Widget getChildUnderMouse(double pMouseX, double pMouseY)
 	{
-		double childMouseX = this.toChildX(pMouseX);
-		double childMouseY = this.toChildY(pMouseY);
-
 		for (Widget widget : this.getChildren())
 		{
-			if (widget.isMouseOver(childMouseX, childMouseY))
+			if (widget.isMouseOver(pMouseX, pMouseY))
 			{
 				return widget;
 			}
@@ -68,16 +65,13 @@ public class ElementWidget extends Widget
 	{
 		if (this.isMouseOver(pMouseX, pMouseY))
 		{
-			double childMouseX = this.toChildX(pMouseX);
-			double childMouseY = this.toChildY(pMouseY);
-
 			for (Widget widget : this.getChildren())
 			{
-				if (widget.isMouseOver(childMouseX, childMouseY))
+				if (widget.isMouseOver(pMouseX, pMouseY))
 				{
 					if (widget instanceof ElementWidget)
 					{
-						List<ITextComponent> tooltip = ((ElementWidget) widget).getTooltip(childMouseX, childMouseY);
+						List<ITextComponent> tooltip = ((ElementWidget) widget).getTooltip(pMouseX, pMouseY);
 
 						if (tooltip.size() > 0)
 						{
@@ -103,6 +97,15 @@ public class ElementWidget extends Widget
 
 	public <WIDGET extends Widget> WIDGET addChild(WIDGET widget)
 	{
+		if (widget instanceof ElementWidget)
+		{
+			if (((ElementWidget) widget).getParent() != null)
+			{
+				throw new IllegalStateException("Widget already has a parent. Remove it before adding it again.");
+			}
+
+		}
+
 		this.children.add(widget);
 		this.onChildAdded(widget);
 		return widget;
@@ -160,6 +163,64 @@ public class ElementWidget extends Widget
 		return new Rectangle2d(this.x, this.y, this.getWidth(), this.getHeight());
 	}
 
+	public void setX(int value)
+	{
+		int delta = value - this.x;
+		this.x = value;
+
+		if (delta != 0)
+		{
+			for (Widget widget : this.getChildren())
+			{
+				setChildX(widget, widget.x + delta);
+			}
+
+		}
+
+	}
+
+	public void setY(int value)
+	{
+		int delta = value - this.y;
+		this.y = value;
+
+		if (delta != 0)
+		{
+			for (Widget widget : this.getChildren())
+			{
+				setChildY(widget, widget.y + delta);
+			}
+
+		}
+
+	}
+
+	protected static void setChildX(Widget widget, int value)
+	{
+		if (widget instanceof ElementWidget)
+		{
+			((ElementWidget) widget).setX(value);
+		}
+		else
+		{
+			widget.x = value;
+		}
+
+	}
+
+	protected static void setChildY(Widget widget, int value)
+	{
+		if (widget instanceof ElementWidget)
+		{
+			((ElementWidget) widget).setY(value);
+		}
+		else
+		{
+			widget.y = value;
+		}
+
+	}
+
 	@Override
 	public void setWidth(int value)
 	{
@@ -203,21 +264,6 @@ public class ElementWidget extends Widget
 
 	}
 
-	protected void transformClient(MatrixStack matrixStack)
-	{
-		matrixStack.translate(this.x, this.y, 0.0D);
-	}
-
-	protected double toChildX(double x)
-	{
-		return x - this.x;
-	}
-
-	protected double toChildY(double y)
-	{
-		return y - this.y;
-	}
-
 	@Override
 	public void render(MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
@@ -225,34 +271,28 @@ public class ElementWidget extends Widget
 
 		if (this.visible)
 		{
-			pMatrixStack.pushPose();
-			this.transformClient(pMatrixStack);
-			int childMouseX = (int) this.toChildX(pMouseX);
-			int childMouseY = (int) this.toChildY(pMouseY);
-
 			for (Widget widget : this.getChildren())
 			{
-				this.onRenderWidgetBackground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+				this.onRenderWidgetBackground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 			}
 
 			for (Widget widget : this.getChildren())
 			{
-				this.onRenderWidgetForeground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+				this.onRenderWidgetForeground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 			}
 
-			pMatrixStack.popPose();
 		}
 
 	}
 
-	protected void onRenderWidgetBackground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderWidgetBackground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
 
 	}
 
-	protected void onRenderWidgetForeground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderWidgetForeground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
-		widget.render(pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+		widget.render(pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 	}
 
 	@Override
@@ -282,12 +322,9 @@ public class ElementWidget extends Widget
 	{
 		if (this.active && this.visible)
 		{
-			double childMouseX = this.toChildX(pMouseX);
-			double childMouseY = this.toChildY(pMouseY);
-
 			for (Widget widget : this.getChildren())
 			{
-				if (widget.mouseClicked(childMouseX, childMouseY, pButton))
+				if (widget.mouseClicked(pMouseX, pMouseY, pButton))
 				{
 					this.focused = widget;
 					return true;
@@ -308,9 +345,7 @@ public class ElementWidget extends Widget
 
 		if (focused != null && this.active && this.visible)
 		{
-			double childMouseX = this.toChildX(pMouseX);
-			double childMouseY = this.toChildY(pMouseY);
-			return focused.mouseReleased(childMouseX, childMouseY, pButton);
+			return focused.mouseReleased(pMouseX, pMouseY, pButton);
 		}
 
 		return super.mouseReleased(pMouseX, pMouseY, pButton);
@@ -323,9 +358,7 @@ public class ElementWidget extends Widget
 
 		if (focused != null && this.active && this.visible)
 		{
-			double childMouseX = this.toChildX(pMouseX);
-			double childMouseY = this.toChildY(pMouseY);
-			return focused.mouseDragged(childMouseX, childMouseY, pButton, pDragX, pDragY);
+			return focused.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
 		}
 
 		return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
@@ -336,12 +369,9 @@ public class ElementWidget extends Widget
 	{
 		if (this.active && this.visible)
 		{
-			double childMouseX = this.toChildX(pMouseX);
-			double childMouseY = this.toChildY(pMouseY);
-
 			for (Widget widget : this.getChildren())
 			{
-				if (widget.mouseScrolled(childMouseX, childMouseY, pDelta))
+				if (widget.mouseScrolled(pMouseX, pMouseY, pDelta))
 				{
 					return true;
 				}

@@ -28,13 +28,13 @@ public class ListLineWidget extends ListWidget
 	}
 
 	@Override
-	protected void onRenderItemBackground(Widget widget, MatrixStack pMatrixStack, int childMouseX, int childMouseY, float pPartialTicks)
+	protected void onRenderItemBackground(Widget widget, MatrixStack pMatrixStack, int pMouseX, int pMouseY, float pPartialTicks)
 	{
-		super.onRenderItemBackground(widget, pMatrixStack, childMouseX, childMouseY, pPartialTicks);
+		super.onRenderItemBackground(widget, pMatrixStack, pMouseX, pMouseY, pPartialTicks);
 
 		if (widget.visible)
 		{
-			GuiHelper.fillRectagleBlack(pMatrixStack, -this.getItemsLeft(), widget.y + widget.getHeight(), this.getWidth(), 1);
+			GuiHelper.fillRectagleBlack(pMatrixStack, this.x, widget.y + widget.getHeight(), this.getWidth(), 1);
 		}
 
 	}
