@@ -7,7 +7,6 @@ import java.util.function.Consumer;
 
 import com.google.common.collect.ImmutableList;
 
-import giselle.jei_mekanism_multiblocks.client.GuiHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -277,7 +276,7 @@ public class ElementWidget extends AbstractWidget
 	{
 		if (this.visible && this.isHoveredOrFocused())
 		{
-			GuiHelper.renderComponentTooltip(pGuiGraphics, pMouseX, pMouseY, this.getTooltipMessage());
+			pGuiGraphics.renderComponentTooltip(Minecraft.getInstance().font, this.getTooltipMessage(), pMouseX, pMouseY);
 
 			for (AbstractWidget widget : this.getChildren())
 			{

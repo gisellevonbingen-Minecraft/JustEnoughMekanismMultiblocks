@@ -1,8 +1,5 @@
 package giselle.jei_mekanism_multiblocks.client;
 
-import java.util.Arrays;
-import java.util.List;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import giselle.jei_mekanism_multiblocks.client.gui.TextAlignment;
@@ -17,28 +14,6 @@ import net.minecraft.util.Mth;
 public class GuiHelper
 {
 	public static final ResourceLocation WIDGETS_LOCATION = JEI_MekanismMultiblocks.rl("textures/gui/widgets.png");
-
-	public static void renderComponentTooltip(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, Component... tooltip)
-	{
-		Minecraft minecraft = Minecraft.getInstance();
-
-		if (minecraft.screen != null && tooltip.length > 0)
-		{
-			pGuiGraphics.renderComponentTooltip(minecraft.font, Arrays.asList(tooltip), pMouseX, pMouseY);
-		}
-
-	}
-
-	public static void renderComponentTooltip(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, List<Component> tooltip)
-	{
-		Minecraft minecraft = Minecraft.getInstance();
-
-		if (minecraft.screen != null && tooltip.size() > 0)
-		{
-			pGuiGraphics.renderComponentTooltip(minecraft.font, tooltip, pMouseX, pMouseY);
-		}
-
-	}
 
 	public static void fillRectagleBlack(GuiGraphics pGuiGraphics, int x, int y, int width, int height)
 	{
