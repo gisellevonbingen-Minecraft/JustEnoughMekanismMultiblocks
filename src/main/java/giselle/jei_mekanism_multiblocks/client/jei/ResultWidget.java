@@ -79,11 +79,11 @@ public class ResultWidget extends ElementWidget
 		int width = this.getWidth();
 
 		LabelWidget textLabel = this.getTextLabel();
-		textLabel.x = 0;
+		textLabel.setX(this.x);
 		textLabel.setWidth(width);
 
 		LabelWidget valueLabel = this.getValueLabel();
-		valueLabel.x = 0;
+		valueLabel.setX(this.x);
 		valueLabel.setWidth(width);
 	}
 
@@ -92,11 +92,11 @@ public class ResultWidget extends ElementWidget
 		int height = this.getHeight() / 2;
 
 		LabelWidget textLabel = this.getTextLabel();
-		textLabel.y = 1;
+		textLabel.setY(this.y + 1);
 		textLabel.setHeight(height);
 
 		LabelWidget valueLabel = this.getValueLabel();
-		valueLabel.y = textLabel.y + textLabel.getHeight();
+		valueLabel.setY(textLabel.y + textLabel.getHeight());
 		valueLabel.setHeight(height);
 	}
 
