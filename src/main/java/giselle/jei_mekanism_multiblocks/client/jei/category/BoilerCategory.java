@@ -598,8 +598,8 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		{
 			double temp = this.heat / this.heatCapacity;
 
-			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantConductivity);
-			this.coolingRate = MathUtils.clampToLong(this.coolingRate * (1.0D - (temp / getHeatedCoolant().temperature())));
+			double portionToCool = this.heatedCoolantTank * this.coolantConductivity;
+			this.coolingRate = Math.round(portionToCool * (1.0D - (temp / getHeatedCoolant().temperature())));
 
 			if (this.coolingRate > this.cooledCoolantTank)
 			{
