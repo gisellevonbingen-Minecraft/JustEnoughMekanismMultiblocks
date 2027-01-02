@@ -21,6 +21,7 @@ import giselle.jei_mekanism_multiblocks.client.jei.category.MatrixCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.SPSCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.TurbineCategory;
 import giselle.jei_mekanism_multiblocks.client.jei.category.extras.ExtraMatrixCategory;
+import giselle.jei_mekanism_multiblocks.client.jei.category.extras.NaquadahReactorCategory;
 import giselle.jei_mekanism_multiblocks.common.JEI_MekanismMultiblocks;
 import giselle.jei_mekanism_multiblocks.common.config.ClientConfig;
 import giselle.jei_mekanism_multiblocks.common.config.JEI_MekanismMultiblocks_Config;
@@ -119,7 +120,7 @@ public class JEI_MekanismMultiblocks_JeiPlugin implements IModPlugin
 
 			if (JEI_MekanismMultiblocks.MekanismGeneratorsLoaded)
 			{
-				// this.addCategory(registration, config.naquadahReactorVisible, () -> new NaquadahReactorCategory(guiHelper));
+				this.addCategory(registration, config.naquadahReactorVisible, () -> new NaquadahReactorCategory(guiHelper));
 			}
 
 		}
