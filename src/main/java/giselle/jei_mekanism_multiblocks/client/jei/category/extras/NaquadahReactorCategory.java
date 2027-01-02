@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import com.jerry.genextras.common.GenExtraLang;
 import com.jerry.genextras.common.GeneratorExtraTags;
 import com.jerry.genextras.common.config.GeneratorsExtraConfig;
+import com.jerry.genextras.common.content.naquadah.NaquadahReactorMultiblockData;
 import com.jerry.genextras.common.registries.GenExtraBlocks;
 import com.jerry.genextras.common.registries.GenExtraItems;
 import com.jerry.mekextras.MekanismExtras;
@@ -32,7 +33,6 @@ import mekanism.api.math.MathUtils;
 import mekanism.common.util.ChemicalUtil;
 import mekanism.common.util.HeatUtils;
 import mekanism.common.util.text.EnergyDisplay;
-import mekanism.generators.common.content.fusion.FusionReactorMultiblockData;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
@@ -268,7 +268,7 @@ public class NaquadahReactorCategory extends MultiblockCategory<NaquadahReactorC
 		{
 			if (this.isWaterCooled())
 			{
-				int limitedInjectionRate = Math.min(this.getInjectionRate(), FusionReactorMultiblockData.MAX_INJECTION);
+				int limitedInjectionRate = Math.min(this.getInjectionRate(), NaquadahReactorMultiblockData.MAX_INJECTION);
 				Component tooltip = Component.translatable("text.jei_mekanism_multiblocks.tooltip.need_set_injection_rate", limitedInjectionRate);
 				this.waterCooledCheckBox.setTooltipMessage(tooltip);
 				this.injectionRateWidget.setTooltipMessage(tooltip);
@@ -321,7 +321,7 @@ public class NaquadahReactorCategory extends MultiblockCategory<NaquadahReactorC
 			super.collectResult(consumer);
 
 			int injectionRate = this.getInjectionRate();
-			int limitedInjectionRate = Math.min(injectionRate, FusionReactorMultiblockData.MAX_INJECTION);
+			int limitedInjectionRate = Math.min(injectionRate, NaquadahReactorMultiblockData.MAX_INJECTION);
 			long waterTank = GeneratorsExtraConfig.extraGenerators.reactorWaterPerInjection.get() * limitedInjectionRate;
 			long steamTank = GeneratorsExtraConfig.extraGenerators.reactorSteamPerInjection.get() * limitedInjectionRate;
 			long fuelTank = GeneratorsExtraConfig.extraGenerators.reactorFuelCapacity.get();
