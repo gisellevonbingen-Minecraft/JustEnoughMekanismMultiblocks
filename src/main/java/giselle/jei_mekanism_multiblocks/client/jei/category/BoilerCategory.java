@@ -602,8 +602,8 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 		{
 			double temp = this.heat / this.heatCapacity;
 
-			this.coolingRate = Math.round(this.heatedCoolantTank * this.coolantConductivity);
-			this.coolingRate = MathUtils.clampToLong(this.coolingRate * (1.0D - (temp / getHeatedCoolant().temperature())));
+			double portionToCool = this.heatedCoolantTank * this.coolantConductivity;
+			this.coolingRate = Math.round(portionToCool * (1.0D - (temp / getHeatedCoolant().temperature())));
 
 			if (this.coolingRate > this.cooledCoolantTank)
 			{
@@ -622,7 +622,8 @@ public class BoilerCategory extends MultiblockCategory<BoilerCategory.BoilerWidg
 				this.heat += this.thermalHeat;
 			}
 
-			this.heatOnTemp = (temp - HeatUtils.BASE_BOIL_TEMP) * (this.heatCapacity * MekanismConfig.general.boilerWaterConductivity.get());
+			double boilTemp = this.heat / this.heatCapacity;
+			this.heatOnTemp = (boilTemp - HeatUtils.BASE_BOIL_TEMP) * (this.heatCapacity * MekanismConfig.general.boilerWaterConductivity.get());
 			double boilingHeat = this.heatOnTemp;
 			double heatingCapacity = MekanismConfig.general.superheatingHeatTransfer.get() * this.superHeatingElements;
 
