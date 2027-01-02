@@ -338,7 +338,7 @@ public class FusionReactorCategory extends MultiblockCategory<FusionReactorCateg
 				vaporized = Math.min(waterToVaporize, MathUtils.clampToInt(waterTank));
 
 				double lostToWater = vaporized * HeatUtils.getWaterThermalEnthalpy() / HeatUtils.getSteamEnergyEfficiency();
-				tempOffset -= lostToWater / caseHeatCapacity;
+				tempOffset = (plazmaHeatGain - lostToWater) / casingConductivity;
 			}
 
 			double caseAirHeat = tempOffset * casingConductivity;
